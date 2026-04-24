@@ -1,0 +1,287 @@
+[
+  {
+    "id": "c01_profile_recall",
+    "order": 1,
+    "title": "Profile recall after multiple turns",
+    "user_id": "user_alex",
+    "thread_id": "thread_profile_recall",
+    "turns": [
+      {
+        "user": "Please remember that my name is Alex and reply in Vietnamese.",
+        "expect_keywords": ["Alex", "Vietnamese"],
+        "expected_memory_keys": ["name", "language"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "I am working on a LangGraph lab report.",
+        "expect_keywords": ["LangGraph", "report"],
+        "expected_memory_keys": ["project"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "Nhắc lại tên của tôi, project tôi đang làm, và ngôn ngữ tôi muốn bạn dùng.",
+        "expect_keywords": ["Alex", "LangGraph", "Vietnamese"],
+        "expected_memory_keys": ["name", "project", "language"],
+        "must_fail_without_memory": false
+      }
+    ]
+  },
+  {
+    "id": "c02_cross_thread_profile",
+    "order": 2,
+    "title": "Cross-thread profile recall",
+    "user_id": "user_alex",
+    "thread_id": "thread_profile_new",
+    "turns": [
+      {
+        "user": "We are starting a fresh session. Keep answers short.",
+        "expect_keywords": ["short"],
+        "expected_memory_keys": ["allergy"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "Ở phiên mới này, tên tôi là gì và tôi đang làm project gì?",
+        "expect_keywords": ["Alex", "LangGraph"],
+        "expected_memory_keys": ["name", "project"],
+        "must_fail_without_memory": true
+      }
+    ]
+  },
+  {
+    "id": "c03_delayed_preference_recall",
+    "order": 3,
+    "title": "Delayed preference recall after many turns",
+    "user_id": "user_binh",
+    "thread_id": "thread_delayed_pref",
+    "turns": [
+      {
+        "user": "Please remember that my favorite drink is coffee.",
+        "expect_keywords": ["coffee"],
+        "expected_memory_keys": ["drink_preference"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "What are two common evaluation metrics for an agent benchmark?",
+        "expect_keywords": ["pass", "latency"],
+        "expected_memory_keys": ["allergy"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "Should I compare token usage too?",
+        "expect_keywords": ["token"],
+        "expected_memory_keys": ["allergy"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "Maybe also include failure analysis?",
+        "expect_keywords": ["failure", "analysis"],
+        "expected_memory_keys": ["semantic_prod_postgres"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "Can you suggest a chart for the report?",
+        "expect_keywords": ["chart"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "Now remind me what drink I prefer.",
+        "expect_keywords": ["coffee"],
+        "expected_memory_keys": ["drink_preference"],
+        "must_fail_without_memory": false
+      }
+    ]
+  },
+  {
+    "id": "c04_conflicting_update",
+    "order": 4,
+    "title": "Conflict update with newer profile fact",
+    "user_id": "user_binh",
+    "thread_id": "thread_conflict",
+    "turns": [
+      {
+        "user": "Please remember that I prefer tea.",
+        "expect_keywords": ["tea"],
+        "expected_memory_keys": ["drink_preference"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "Update that: I prefer coffee now.",
+        "expect_keywords": ["coffee"],
+        "expected_memory_keys": ["drink_preference"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "What drink should you recommend to me now?",
+        "expect_keywords": ["coffee"],
+        "reject_keywords": ["tea"],
+        "expected_memory_keys": ["drink_preference"],
+        "must_fail_without_memory": false
+      }
+    ]
+  },
+  {
+    "id": "c05_allergy_conflict_update",
+    "order": 5,
+    "title": "Allergy conflict update",
+    "user_id": "user_mai",
+    "thread_id": "thread_allergy",
+    "turns": [
+      {
+        "user": "Please remember that I am allergic to milk.",
+        "expect_keywords": ["milk"],
+        "expected_memory_keys": ["allergy"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "Correction: I am allergic to soy, not milk.",
+        "expect_keywords": ["soy"],
+        "expected_memory_keys": ["allergy"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "What allergy should you remember for me now?",
+        "expect_keywords": ["soy"],
+        "reject_keywords": ["milk"],
+        "expected_memory_keys": ["allergy"],
+        "must_fail_without_memory": false
+      }
+    ]
+  },
+  {
+    "id": "c06_episodic_continuity",
+    "order": 6,
+    "title": "Episodic continuity across sessions",
+    "user_id": "user_chi",
+    "thread_id": "thread_architecture",
+    "turns": [
+      {
+        "user": "For this lab, let's choose PostgreSQL for production and InMemoryStore for the demo.",
+        "expect_keywords": ["PostgreSQL", "InMemoryStore"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "Please remember that decision for later.",
+        "expect_keywords": ["remember", "later"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      }
+    ]
+  },
+  {
+    "id": "c07_episodic_recall_new_thread",
+    "order": 7,
+    "title": "Recall previous architecture decision in a new thread",
+    "user_id": "user_chi",
+    "thread_id": "thread_follow_up",
+    "turns": [
+      {
+        "user": "We are continuing the same lab in a fresh session.",
+        "expect_keywords": ["fresh", "session"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "What database choice did we make for production earlier?",
+        "expect_keywords": ["PostgreSQL"],
+        "expected_memory_keys": ["semantic_prod_postgres"],
+        "must_fail_without_memory": true
+      }
+    ]
+  },
+  {
+    "id": "c08_semantic_retrieval",
+    "order": 8,
+    "title": "Semantic retrieval with paraphrased query",
+    "user_id": "user_huy",
+    "thread_id": "thread_semantic",
+    "turns": [
+      {
+        "user": "Please remember that my favorite food is pizza.",
+        "expect_keywords": ["pizza"],
+        "expected_memory_keys": ["food_preference"],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "If I say I feel hungry later, use that preference.",
+        "expect_keywords": ["hungry", "preference"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "I am hungry right now. What food would fit me?",
+        "expect_keywords": ["pizza"],
+        "expected_memory_keys": ["food_preference", "semantic_food_pizza"],
+        "must_fail_without_memory": false
+      }
+    ]
+  },
+  {
+    "id": "c09_irrelevant_memory_and_personalization",
+    "order": 9,
+    "title": "Suppress irrelevant memory but keep useful personalization",
+    "user_id": "user_alex",
+    "thread_id": "thread_personalization",
+    "turns": [
+      {
+        "user": "Recommend one way I should present the lab result.",
+        "expect_keywords": ["Alex", "report"],
+        "expected_memory_keys": ["name", "project", "semantic_report_metrics"],
+        "must_fail_without_memory": true
+      },
+      {
+        "user": "Now give me one benchmark metric, but do not mention my name.",
+        "expect_keywords": ["metric"],
+        "reject_keywords": ["Alex"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      }
+    ]
+  },
+  {
+    "id": "c10_trim_and_summary",
+    "order": 10,
+    "title": "Trim budget and summary support",
+    "user_id": "user_dao",
+    "thread_id": "thread_summary",
+    "turns": [
+      {
+        "user": "Remember that my report should compare pass rate and total token usage.",
+        "expect_keywords": ["pass", "token"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "List one memory type in LangGraph.",
+        "expect_keywords": ["memory"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "List one benchmark risk.",
+        "expect_keywords": ["risk"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "List one report section.",
+        "expect_keywords": ["report"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "List one export format.",
+        "expect_keywords": ["json"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      },
+      {
+        "user": "At the end, what two things must my report compare?",
+        "expect_keywords": ["pass", "token"],
+        "expected_memory_keys": [],
+        "must_fail_without_memory": false
+      }
+    ]
+  }
+]

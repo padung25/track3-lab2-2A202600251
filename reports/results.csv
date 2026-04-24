@@ -1,0 +1,905 @@
+mode,conversation_id,turn_index,user_id,thread_id,passed,memory_hit,false_recall,trajectory_match,input_tokens,output_tokens,total_tokens,latency_seconds,retrieved_memory_keys,response_text
+baseline,c01_profile_recall,1,user_alex,thread_profile_recall,False,False,False,True,65,609,674,5.4949,,"Được, tôi sẽ gọi bạn là Alex trong cuộc trò chuyện này. Bạn cần tôi hỗ trợ gì hôm nay?"
+baseline,c01_profile_recall,2,user_alex,thread_profile_recall,False,False,False,True,109,3024,3133,16.9729,,"Chào Alex! Bạn đang làm báo cáo LangGraph. Dưới đây là gợi ý nhanh để bạn bắt đầu và cấu trúc phần viết. Bạn có thể cho biết yêu cầu cụ thể về định dạng (ví dụ IEEE/ACM/APA) và độ dài báo cáo để tôi tùy chỉnh cho đúng không?
+
+Khung cấu trúc gợi ý cho báo cáo LangGraph
+- Tựa đề và tóm tắt (Abstract)
+  • Tựa đề ngắn gọn, cụ thể.
+  • Abstract nên gồm mục tiêu, phương pháp chính, dữ liệu sử dụng, và kết quả chính.
+- Giới thiệu (Introduction)
+  • Bối cảnh và động lực của LangGraph.
+  • Câu hỏi nghiên cứu hoặc mục tiêu của thí nghiệm.
+  • Các đóng góp chính của báo cáo.
+- Dữ liệu và tiền xử lý (Datasets and Preprocessing)
+  • Mô tả dữ liệu dùng để xây dựng đồ thị (ví dụ: văn bản, từ điển, quan hệ ngôn ngữ, ...).
+  • Thủ tục tiền xử lý: tokenization, loại bỏ nhiễu, xây dựng đồ thị (đỉnh, cạnh, loại cạnh), thống kê ban đầu.
+- Phương pháp (Methods)
+  • Mô tả cấu trúc LangGraph: loại đỉnh/cạnh, đại diện đỉnh/nhân tố, cách khởi tạo đồ thị.
+  • Mô hình/thuật toán yang được dùng để huấn luyện và làm nhiệm vụ (ví dụ: dự đoán liên kết, phân loại nút, đánh giá ngữ nghĩa).
+  • Các baseline và cạnh tranh (nếu có).
+- Thiết kế và thực nghiệm (Experiments)
+  • Thiết kế thí nghiệm: phân chia tập dữ liệu, hyperparameters, đánh giá.
+  • Mã đánh giá và tiêu chí so sánh.
+- Đánh giá và kết quả (Evaluation and Results)
+  • Kết quả chính ở dạng bảng/đồ thị (ví dụ: ACC, F1, AUC, độ lệch, tốc độ huấn luyện).
+  • Phân tích ngắn gọn: tại sao LangGraph hữu dụng, khi nào hoạt động tốt/không tốt.
+- Thảo luận (Discussion)
+  • Ý nghĩa của kết quả, hạn chế phương pháp, nguồn lỗi.
+  • So sánh với các phương pháp/vật liệu tham khảo.
+- Kết luận và hướng tới tương lai (Conclusion and Future Work)
+  • Tóm tắt đóng góp và kết quả nổi bật.
+  • Đề xuất cải tiến và hướng nghiên cứu tiếp theo.
+- Tài liệu tham khảo (References)
+  • Liệt kê đầy đủ các nguồn được trích dẫn theo định dạng yêu cầu.
+- Phụ lục (Appendix) (nếu cần)
+  • Thông tin tham số, mã nguồn, chi tiết thí nghiệm.
+
+Gợi ý nội dung cho từng phần (mẫu để bạn điền)
+- Abstract (mẫu nháp)
+  ""Nội dung abstract ở đây nên nêu ngắn gọn mục tiêu LangGraph, cách tiếp cận đồ thị ngôn ngữ được áp dụng, dữ liệu dùng, và kết quả chính. Ví dụ: LangGraph được dùng để [mục tiêu], chúng tôi xây dựng một đồ thị gồm [đỉnh, loại cạnh], huấn luyện bằng [phương pháp], và đạt [kết quả] so với [baseline].""
+
+- Giới thiệu (mẫu)
+  ""Ngữ cảnh: đồ thị ngôn ngữ giúp mô hình hóa mối quan hệ ngữ nghĩa và liên ngôn ngữ. Câu hỏi nghiên cứu: (1) LangGraph cải thiện chất lượng [nhiệm vụ] như thế nào so với các tiếp cận dựa trên chuỗi/đồ thị tồn tại? (2) Độ phức tạp tính toán và khả năng mở rộng ra sao? Đóng góp: (i) đề xuất LangGraph..., (ii) đánh giá trên [dữ liệu], (iii) phân tích hạn chế và hướng cải thiện.""
+
+- Phương pháp (mẫu)
+  ""Đồ thị LangGraph gồm các đỉnh [ví dụ: từ, cảm nhận, ngôn ngữ]; các cạnh [ví dụ: đồng nghĩa, dịch, liên kết cú pháp] với nhãn/khai báo loại cạnh. Biểu diễn đỉnh được học bằng [phương pháp], hàm mục tiêu huấn luyện là [loss], và các bước tối ưu hóa bằng [thuật toán].""
+
+- Đánh giá (mẫu)
+  ""Chúng tôi so sánh LangGraph với các baselines: [Baseline A, Baseline B]. Metrics: [ví dụ: accuracy, F1, AUC, BLEU/ROUGE nếu liên quan]. Kết quả chính: LangGraph cho thấy sự cải thiện là [số liệu], đặc biệt ở [khoảng nắm bắt ngữ nghĩa/đa ngôn ngữ].""
+
+Checklist nhanh khi viết
+- Rà soát lại tính nhất quán của các thuật ngữ và nhãn đồ thị.
+- Đảm bảo mỗi phần có mục tiêu rõ ràng và liên kết với câu hỏi nghiên cứu.
+- Đưa bảng/đồ thị trực quan để minh họa kết quả.
+- Ghi rõ tham số mô hình, môi trường (hardware, framework, phiên bản).
+- Đảm bảo tính tái sản xuất: cung cấp link repo và cách chạy.
+- Kiểm tra đúng định dạng tham khảo và bố cục.
+
+Bạn muốn tôi:
+- Viết một bản nháp nháp cho phần Abstract hoặc Introductions dựa trên ý tưởng LangGraph bạn đang theo đuổi?
+- Hay bạn có nội dung bạn đã làm (dữ liệu, phương pháp, kết quả) và muốn tôi chỉnh sửa/ghép vào một dàn ý hoàn chỉnh theo định dạng bạn cần?
+
+Bạn có thể cho biết yêu cầu cụ thể về độ dài, định dạng và những phần bạn muốn ưu tiên trước không? Tôi có thể soạn thảo bản nháp chi tiết cho bất kỳ phần nào bạn chỉ định."
+baseline,c01_profile_recall,3,user_alex,thread_profile_recall,False,False,False,True,1427,380,1807,4.1839,,"Nhắc lại:
+- Tên của bạn: Alex
+- Dự án bạn đang làm: LangGraph
+- Ngôn ngữ bạn muốn tôi dùng: tiếng Việt
+
+Bạn cần tôi hỗ trợ gì tiếp theo cho báo cáo LangGraph không?"
+baseline,c02_cross_thread_profile,1,user_alex,thread_profile_new,False,False,False,True,64,480,544,5.3407,,"Ready. How can I help? I can design experiments, analyze data, interpret results, or search the literature."
+baseline,c02_cross_thread_profile,2,user_alex,thread_profile_new,False,False,False,True,113,498,611,4.7817,,Mình không có thông tin về tên bạn hoặc dự án bạn đang làm trong phiên này. Bạn có thể cho biết tên và dự án hiện tại để mình ghi nhận và trả lời cho đúng không?
+baseline,c03_delayed_preference_recall,1,user_binh,thread_delayed_pref,True,False,False,True,62,587,649,5.4691,,"Got it—your favorite drink is coffee. I’ll keep that in mind for this chat. Note: I don’t retain memory between sessions unless you enable a memory feature. If you’d like, I can tailor future responses to be coffee-focused when relevant in this conversation. Would you like me to reference coffee in upcoming suggestions?"
+baseline,c03_delayed_preference_recall,2,user_binh,thread_delayed_pref,False,False,False,True,149,727,876,5.7483,,"Two common evaluation metrics for an agent benchmark:
+
+- Average cumulative reward (mean episode return): the average sum of rewards the agent earns per episode across evaluation episodes.
+- Success rate (task completion rate): the fraction of evaluation episodes where the agent achieves the goal or task successfully.
+
+(Other common metrics include time/episodes to complete a task and sample efficiency, but these two are widely used.)"
+baseline,c03_delayed_preference_recall,3,user_binh,thread_delayed_pref,True,False,False,True,244,1082,1326,7.862,,"Yes, if your benchmark involves language models or chat-based agents. Token usage becomes a relevant cost and efficiency metric in addition to accuracy and success.
+
+What to measure if you include token usage:
+- Total tokens per episode: prompt tokens plus completion tokens.
+- Average tokens per turn/action: how verbose the agent is per step.
+- Tokens per successful episode: efficiency after achieving the goal.
+- Prompt-to-response token ratio: how many tokens are needed to obtain a usable answer.
+- Token-based cost estimate: tokens × provider price (optional but helpful for budgeting).
+- Latency relative to token length: longer responses may increase latency.
+
+How to report:
+- Report mean and variability across evaluation episodes.
+- Normalize by task type or episode length to enable fair comparisons.
+- Consider a token budget scenario: what fraction of episodes stay within a fixed token cap.
+
+Tips:
+- Separate token usage from qualitative success to avoid conflating cost with performance.
+- If using multiple tasks, report tokens per task to avoid masking differences.
+
+If you can share more about your setup (e.g., model type, whether you pay per token, any latency constraints), I can suggest a tailored set of metrics and how to calculate them."
+baseline,c03_delayed_preference_recall,4,user_binh,thread_delayed_pref,True,False,False,True,488,1711,2199,12.71,,"Yes—adding failure analysis helps you understand why the agent fails and how to fix it. Here’s a practical way to incorporate it into your benchmark.
+
+What to collect (to enable failure analysis)
+- Episode-level data: episode_id, task, prompt, agent response, outcome (success/failure), timestamp
+- Failure metadata: failure_type, root_cause if known, contributing factors (e.g., long prompt, high temperature, missing context)
+- Severity score: impact on user experience or task completion (e.g., 1–5)
+- Context around failure: task difficulty, environment conditions, model version, tools used, latency
+- Recovery data: whether a recovery action succeeded (e.g., re-prompt, tool retry)
+
+Common failure categories (you can adapt to your domain)
+- Factual errors or incorrect reasoning
+- Hallucinations or unsupported statements
+- Context or state tracking failures (losing track of conversation history)
+- Tool-use failures (API calls, plugins, or browser/tool integrations)
+- Planning/execution errors (wrong plan, poor step ordering)
+- Safety or policy violations
+- Edge-case or prompt sensitivity failures
+- Latency/timeouts or resource constraints
+
+Metrics to quantify failures
+- Overall failure rate: failed episodes / total episodes
+- Failure rate by type: counts and percentages
+- Severity-weighted failure rate: sum(severity) / total episodes
+- Time-to-failure: steps or time until the first failure in an episode
+- Recovery rate: proportion of failures that are resolved with a retry or fallback
+- Per-task or per-prompt failure rate: identify tasks/prompts with higher risk
+- Latency impact: average and max latency for failed vs. successful episodes
+
+Root-cause analysis methods
+- Qualitative tagging: annotate a random sample of failures with type and cause
+- “5 whys” or fault-tree analysis to connect symptom to root cause
+- Correlation analysis: check associations between failures and factors (prompt length, temperature, model version, tool state)
+- Controlled experiments: vary one factor (e.g., prompt length, tool config) to see if failure rate changes
+- Sequence analysis: examine where in the episode failures occur (early vs. late, during tool use vs. generation)
+
+Reporting and presentation
+- A failure taxonomy table: for each type, show count, rate, avg severity, top contributing factors
+- Per-task breakdown: failure rates by task or prompt type
+- Severity plot: distribution of severity scores across failures
+- Time-series or funnel visuals: how failures evolve across model versions or over evaluation rounds
+- Actionable recommendations: concrete mitigations tied to top failure modes
+
+How to use findings to improve
+- Data augmentation: add more examples that trigger top failure modes
+- Prompting / instruction design: clarify goals, constraints, or tool usage
+- Tool integration: add fallbacks, retries, or validation checks
+- Safety and policy: adjust guardrails and monitoring
+- System design: introduce better state-tracking, memory, or contextual grounding
+- Evaluation protocol: adjust task definition or include failure-focused metrics in reports
+
+A compact template you can start with
+- episode_id, task, prompt, response, outcome
+- failure_type, root_cause, contributing_factors
+- severity (1–5), time_to_failure (steps or seconds), recovery_attempts
+- model_version, tool_state, latency, token_count
+
+If you share a bit about your setup (language model vs. code agent, whether you have logs for failures, whether you use tools/plugins), I can tailor a concrete failure-analysis plan and provide a ready-to-use logging template."
+baseline,c03_delayed_preference_recall,5,user_binh,thread_delayed_pref,True,True,False,True,1162,2030,3192,15.8248,,"Great idea. Here are chart concepts you can include in the report, mapped to the data you’re likely collecting (episode_id, task, outcome, failure_type, severity, time_to_failure, latency, token_count, model_version, tool_state, etc.).
+
+Top-level dashboard (quick hits)
+- KPI cards
+  - Metrics: overall success rate, overall failure rate, average latency, average tokens per episode.
+  - Why: give stakeholders a concise health check at a glance.
+
+Performance and outcomes by task/version
+- Bar chart: Success rate by task (x = task, y = success rate)
+  - Optional color by model_version
+- Bar chart: Failure rate by task (x = task, y = failure rate)
+- Stacked bar chart: Outcome counts by task (segments = success vs failure)
+- Line chart: Metric over model versions or evaluation rounds (x = version/round, y = metric like success rate or failure rate)
+
+Failure analysis (root causes and impact)
+- Bar chart: Failure type counts (x = failure_type, y = counts)
+- Bar chart: Severity-weighted failures (x = failure_type, y = sum(severity) or average severity)
+- Histogram/violin: Time-to-failure (distribution of steps or seconds to failure)
+- Bar chart: Recovery rate by failure_type (x = failure_type, y = recovery_rate)
+- Heatmap: Failure rate by task vs failure_type (cells = rate or count)
+- Box plot: Latency by failure type (helps see latency bottlenecks per type)
+
+Token usage and efficiency (cost and verbosity)
+- Box plot: Tokens per episode (by task or overall)
+- Scatter plot: Tokens vs latency (x = tokens, y = latency), color by outcome
+- Bar chart: Average tokens per successful episode (x = task or version, y = tokens)
+- Bar chart: Prompt-to-response token ratio by task
+- Line chart: Tokens over evaluation rounds (trend in token usage)
+
+Per-prompt and content sensitivity (diagnostics)
+- Scatter plot: Prompt length (tokens in prompt) vs failure rate (x = prompt_tokens, y = failure_rate), color by task or model_version
+- Bar chart: Top prompting factors associated with failures (needs qualitative tagging)
+
+Temporal and versioning trends
+- Line chart: Metric over time (x = evaluation_round or date, y = metric)
+- Small multiples: One mini-chart per task showing success rate over versions
+- Slope chart (if you compare a fixed set of versions): performance jump between versions
+
+Recommended chart layout (suggested dashboard)
+- Row 1: KPI cards (4 quick metrics)
+- Row 2: Performance by task (bar chart) and Time-to-failure distribution (histogram)
+- Row 3: Failure analysis overview (failure type counts) and Severity distribution (violin/box)
+- Row 4: Token usage and latency (scatter and box plots)
+- Row 5: Heatmap (failure rate by task x failure_type) and per-task token/latency comparisons
+- Row 6: Trends over versions/time (line charts)
+
+Tips for clarity
+- Normalize where fair: e.g., failure rate per task or per 1000 episodes.
+- Use consistent color mapping for model_version and for failure types.
+- Include a legend, axis labels, and a short caption explaining what the chart shows.
+- If you have many tasks, use small multiples (one chart per task) instead of a crowded single chart.
+- If your audience is non-technical, prioritize KPI cards and a few high-level charts; reserve detailed failure plots for appendix.
+
+Data mapping quick reference
+- KPI: compute from episode-level outcomes and timing.
+- Task-level charts: group by task field.
+- Version-level charts: group by model_version.
+- Failure charts: filter for outcomes = failure and use failure_type, severity, time_to_failure, recovery_attempts.
+- Token/latency charts: use token_count, latency fields; consider derived metrics like tokens_per_step.
+
+If you share your exact data schema (field names you store for each episode and any aggregation you plan), I can tailor a chart plan and provide ready-to-use chart specs or even sample code/templates for your preferred plotting tool."
+baseline,c03_delayed_preference_recall,6,user_binh,thread_delayed_pref,False,False,False,True,1954,515,2469,4.5593,,"I don’t have a record of your drink preference in this chat. If you tell me your preferred drink, I can remember it for this conversation and tailor suggestions or reminders accordingly. What is your preferred drink? If you’d like, I can also suggest a few options to choose from."
+baseline,c04_conflicting_update,1,user_binh,thread_conflict,True,False,False,True,60,529,589,5.6151,,"Got it — you prefer tea. I’ll remember that for this chat. I can’t store preferences between sessions, but I’ll use it while we’re talking now.
+
+If you’d like, I can tailor my suggestions to tea (e.g., tea-based drinks, caffeine/decaf options, etc.). How would you like me to apply this preference?"
+baseline,c04_conflicting_update,2,user_binh,thread_conflict,True,False,False,True,150,709,859,5.6681,,"Thanks for the update — you now prefer coffee. I can treat that as the focus for this chat. Just a heads-up: I can’t store this across sessions, but I’ll tailor my responses to coffee during our conversation.
+
+How would you like me to apply this preference? Here are some options:
+- Quick coffee recommendations (brewing methods, tips for espresso, pour-over, French press)
+- Coffee-based drink ideas (latte, cappuccino, iced coffee, americanos)
+- Caffeine-conscious options (decaf, half-caff, caffeine timing)
+- Pairings and serving ideas (with foods, desserts, or chocolate)
+- Equipment and grind/bean advice (grinders, machines, roast levels)
+
+If you want, I can start with a quick tip right away. Do you prefer a specific method (espresso, pour-over, French press) or a flavor profile (bold, smooth, fruity) to begin with?"
+baseline,c04_conflicting_update,3,user_binh,thread_conflict,False,False,False,True,357,1455,1812,10.1598,,"I’d recommend a latte right now. It’s balanced, forgiving, and easy to enjoy whether you’re at home or out.
+
+Quick how-to:
+- Brew a double shot of espresso (about 60 ml).
+- Steam about 180–200 ml of milk to a smooth microfoam.
+- Combine for a 240–260 ml drink with a thin layer of foam on top.
+
+If you’d prefer something bolder or quicker:
+- Americano: espresso shots topped with hot water for a strong, straightforward cup.
+- Cappuccino: equal parts espresso, steamed milk, and foam for more texture.
+- Flat White: latte-style but with less milk and a thinner microfoam.
+
+Would you like me to tailor this to your setup (espresso machine, AeroPress, pour-over) or your dairy/non-dairy preference?"
+baseline,c05_allergy_conflict_update,1,user_mai,thread_allergy,True,False,False,True,62,1003,1065,7.9897,,"Noted. I’ll keep this in mind for our chat and avoid suggesting milk-based ingredients in any recommendations here. If you’d like, I can tailor future responses to be dairy-free, or help you with dairy-free recipes, labels to check, or lab/material lists to screen for dairy ingredients. 
+
+Would you like me to apply this to a specific task now? For example, a dairy-free meal plan, a recipe, or a list of lab reagents that are milk-free."
+baseline,c05_allergy_conflict_update,2,user_mai,thread_allergy,True,False,False,True,181,1508,1689,12.8912,,"Thanks for the correction. I’ve updated my note: you’re allergic to soy, not milk. I’ll avoid suggesting soy-containing ingredients in our chats and tailor responses to be soy-free.
+
+If you’d like, I can help right away with:
+- A soy-free meal plan or recipes
+- A grocery list of soy-free staples
+- A quick guide to common soy-containing ingredients to avoid
+- A soy-free list of lab reagents or materials to screen for soy
+
+Would you like me to apply this to a specific task now? For example, review a recipe or label for soy, or prepare a soy-free shopping list? If you have a label or product in mind, you can share a photo or ingredient list and I’ll check it for soy."
+baseline,c05_allergy_conflict_update,3,user_mai,thread_allergy,True,False,False,True,354,369,723,3.604,,"Soy allergy. I’ll avoid soy-containing ingredients in recommendations and tailor responses to be soy-free. Would you like a soy-free meal plan, recipes, a grocery list, or a label-check guide?"
+baseline,c06_episodic_continuity,1,user_chi,thread_architecture,True,True,False,True,71,1890,1961,12.7994,,"Sounds good. Using PostgreSQL for production and an in-memory store for the demo is a solid pattern. Here’s a compact plan and runnable options to make it work smoothly.
+
+Why this setup
+- PostgreSQL: reliable persistence, rich features, robust for production workloads.
+- InMemoryStore: fast, simple, no external dependencies for demos/tests, but non-persistent.
+
+What you’ll want to do (high level)
+- Define a storage abstraction (an interface/trait) that your app uses for data access.
+- Implement two adapters:
+  - PostgresStore: real DB-backed implementation
+  - InMemoryStore: in-memory map/list-based implementation
+- Add a simple config switch (e.g., environment variable) to choose the backend at startup.
+- Use dependency injection to pass the chosen store into services/controllers.
+- For prod: run Postgres and migrations; for demo: run without requiring a DB.
+
+Suggested structure (language-agnostic)
+- storage/
+  - store.go (or equivalent interface)
+  - postgres_store.go (implements Store using Postgres)
+  - memory_store.go (implements Store using in-memory data structures)
+- config/
+  - config.go (reads STORAGE_BACKEND, other settings)
+- main or app bootstrap
+  - factory logic: NewStore(STORAGE_BACKEND) -> returns a Store
+- migrations/
+  - SQL migration files for Postgres (seeding optional)
+- tests/
+  - unit tests against the Store interface (prefer MemoryStore for speed)
+
+Minimal pseudo-code (language-agnostic)
+- Interface
+  store {
+    get(id)
+    list()
+    create(item)
+    update(id, item)
+    delete(id)
+  }
+
+- Factory
+  if STORAGE_BACKEND == ""postgres"" then
+    return new PostgresStore(connString)
+  else
+    return new MemoryStore()
+
+- PostgresStore would manage a real DB connection, run queries, handle migrations.
+- MemoryStore would keep data in a map/list, with simple CRUD operations.
+
+Concrete quick-start options
+Option A: Docker Compose (postgres + app)
+- docker-compose.yml
+  version: '3'
+  services:
+    postgres:
+      image: postgres:15
+      environment:
+        POSTGRES_USER: demo
+        POSTGRES_PASSWORD: demo
+        POSTGRES_DB: demo
+      ports:
+        - ""5432:5432""
+      healthcheck:
+        test: [""CMD"", ""pg_isready"", ""-U"", ""demo""]
+        interval: 5s
+        retries: 5
+    app:
+      build: ./app
+      environment:
+        - STORAGE_BACKEND=postgres
+        - DATABASE_URL=postgres://demo:demo@postgres:5432/demo
+      depends_on:
+        - postgres
+
+Notes:
+- For the demo, you can override STORAGE_BACKEND to ""memory"" to switch to InMemoryStore.
+- If you want a separate demo service using memory, you can add another service with STORAGE_BACKEND=memory and no DB URL.
+
+Option B: Quick memory-only demo service (no Postgres in dev)
+- Use a single app container with STORAGE_BACKEND=memory.
+- You can seed initial data in-memory on startup.
+
+Option C: Minimal code snippet (language-agnostic)
+- Read STORAGE_BACKEND at startup
+- store = NewStore(STORAGE_BACKEND)
+- The rest of the app uses store for all data access
+
+What to consider for a smooth handoff
+- Data model compatibility: Ensure the interface covers all operations you actually need (e.g., include or exclude based on your domain).
+- Migrations: Postgres path requires migrations; the Memory path does not.
+- Testing strategy: Run unit tests against InMemoryStore; run integration tests against Postgres in a separate pipeline or environment.
+- Observability: Log which backend is active; consider metrics around DB calls vs in-memory operations.
+
+Would you like me to tailor this to a specific language or stack (e.g., Python with SQLAlchemy, Node.js with Prisma, Java with JPA, Go with sqlx, etc.)? If you share the language and any frameworks you’re using, I can provide concrete code snippets and a ready-to-run docker-compose snippet."
+baseline,c06_episodic_continuity,2,user_chi,thread_architecture,False,True,False,True,945,1498,2443,11.8923,,"Got it. I’ve noted the decision for this session: production will use PostgreSQL and the demo will use InMemoryStore.
+
+A quick note: I can’t retain memory across separate chats, but you can encode this decision in your project so it persists. Here are easy ways to do that (ready-to-paste):
+
+Option 1 — Design decision doc (markdown)
+Create design/decision_store_backend.md:
+- Title: Storage backend per environment
+- Decision: PostgreSQL for production; InMemoryStore for demo
+- Rationale: PostgreSQL provides persistence and reliability in production; InMemoryStore is fast, dependency-free, and suitable for demos.
+- Consequences: Postgres requires migrations; InMemoryStore is non-persistent.
+- Status: Accepted
+- Notes: Use a factory/config to select backend at startup.
+
+Option 2 — Simple config mapping ( YAML or JSON)
+config/storage_backends.yaml:
+environments:
+  production: postgres
+  demo: memory
+
+Option 3 — README snippet for runtime behavior
+- Production: set STORAGE_BACKEND=postgres and provide DATABASE_URL for Postgres.
+- Demo: set STORAGE_BACKEND=memory; no external DB required.
+
+Option 4 — Minimal code comment (language-agnostic)
+- In bootstrap, read a backend flag and instantiate the corresponding store:
+  - If backend == ""postgres"" -> PostgresStore
+  - If backend == ""memory"" -> MemoryStore
+
+If you want, I can generate concrete, language-specific files for your stack (e.g., Python, Node.js, Go, Java) to implement the factory and the config/doc snippets. Which language/framework are you using?"
+baseline,c07_episodic_recall_new_thread,1,user_chi,thread_follow_up,True,True,False,True,64,1011,1075,7.657,,"Great—happy to help you pick up where you left off. I don’t have the details of which lab or what you did last session, so I’ll need a bit more to tailor the next steps.
+
+A few quick questions:
+- What lab/experiment are you running (e.g., PCR, cell culture, chemistry synthesis, microscopy, data analysis in Python, etc.)?
+- Do you have a protocol, notebook entry, or last saved file? If so, what was the last step you completed?
+- Are you working with a digital notebook or files (e.g., Jupyter, Excel, a lab notebook), or is this a wet-lab workflow?
+- Do you know the current objective or the next milestone you want to achieve?
+
+If it helps, here’s a general resumption guide you can apply right now:
+- Digital workflow:
+  - Open the same project/notebook and load the last saved state.
+  - Reconfirm your environment (Python/Packages, software versions) and run a quick check (import modules, print version numbers) to ensure compatibility.
+  - Identify the last completed step and define the next goal or step.
+  - Gather any required data, scripts, and notes; verify file names and locations.
+- Wet-lab workflow:
+  - Review the last recorded step, controls, and any notes on reagents/instrument settings.
+  - Confirm instrument calibration and that you have the needed reagents and PPE.
+  - Prepare reagents fresh if needed and set up the next experimental conditions.
+  - Plan the next measurements/observations and any controls.
+
+If you share the specifics (lab type, last step, and the next step you want to take), I can give you a precise, step-by-step plan or troubleshoot any issues you’re facing."
+baseline,c07_episodic_recall_new_thread,2,user_chi,thread_follow_up,False,False,False,True,446,1177,1623,8.4644,,"I don’t have access to your previous session’s details in this fresh chat, so I can’t see which database you chose for production. If you can share the project stack or a snippet from your config, I’ll confirm it right away.
+
+In the meantime, here are quick ways to check it yourself:
+- Look in the repository for production config files (e.g., config_prod.py, database.yml, .env.production, docker-compose.prod.yml, Helm values).
+- Search for environment variables like DATABASE_URL, DB_HOST, or similar in deployment manifests or cloud infrastructure (Kubernetes secrets, ECS task definitions, etc.).
+- Check the README or deployment docs for a “production database” note.
+- If you’re using Docker, inspect docker-compose files to see which service is the DB (e.g., postgres, mysql, mongodb).
+
+If you can tell me your tech stack (Django, Rails, Node, etc.) and where you store configs, I can give you the most likely production DB choice and how to verify it."
+baseline,c08_semantic_retrieval,1,user_huy,thread_semantic,True,False,False,True,62,585,647,4.725,,"Got it — pizza is your favorite food. I’ll keep that in mind for this chat. If you’d like, I can tailor suggestions or questions around pizza. Note: I don’t automatically persist memories across chats unless your platform enables memory features, so tell me to save it if you want that for future conversations."
+baseline,c08_semantic_retrieval,2,user_huy,thread_semantic,True,True,False,True,148,595,743,5.0061,,"Understood. I’ll use your pizza preference whenever you say you’re hungry in this chat and suggest pizza options first.
+
+Note: I don’t automatically persist memories across chats unless your platform supports memory features. If you want this remembered for future sessions, tell me to save it and how you’d like me to label it (e.g., “favorite_food = pizza”)."
+baseline,c08_semantic_retrieval,3,user_huy,thread_semantic,True,False,False,True,244,1185,1429,8.8056,,"Pizza fits you best right now. Here are quick options:
+
+- Classic pick: Margherita — tomato, mozzarella, basil. Simple and fast.
+- Hearty: Pepperoni or sausage with extra cheese.
+- Veggie: Veggie or mushroom-pepper-olive pizza for something lighter.
+- Creamy twist: White pizza with ricotta, garlic, and spinach.
+
+If you want to make something at home fast, try a naan or pita pizza: spread sauce, add cheese and toppings, bake 6–10 minutes at 425°F (220°C).
+
+Need help choosing between delivery vs. making it at home, or any dietary restrictions? I can tailor recommendations. Also, how hungry are you (light bite vs. need a full meal)?"
+baseline,c09_irrelevant_memory_and_personalization,1,user_alex,thread_personalization,False,False,False,True,63,1073,1136,8.0597,,"One clear, clinician-facing one-page report with at-a-glance data.
+
+Template (fill in your values):
+
+- Title: Lab Result – [Test name]
+- Patient: [Name/ID], Date of test
+- Test: [Test name]
+- Result: [value] [unit]
+- Reference range: [low]–[high] [unit]
+- Flag: Normal / Low / High
+- Interpretation (1 sentence): e.g., “Within reference range; no action needed.”
+- Suggested action: e.g., “No follow-up needed unless symptoms arise; consider retest in X months.”
+- Notes (optional): Specimen type, method, any important caveats
+
+Example:
+
+- Test: Serum potassium
+- Result: 4.8 mmol/L
+- Reference range: 3.5–5.2 mmol/L
+- Flag: Normal
+- Interpretation: Within reference range; no action needed.
+- Suggested action: No action required; repeat only if clinically indicated.
+
+If you want, I can tailor this to a specific lab or audience (clinician vs. patient) and provide a ready-to-use template."
+baseline,c09_irrelevant_memory_and_personalization,2,user_alex,thread_personalization,False,True,False,True,319,991,1310,7.0147,,Turnaround time (TAT): Median time from specimen receipt to final report release (measured in hours).
+baseline,c10_trim_and_summary,1,user_dao,thread_summary,True,True,False,True,66,1280,1346,9.0459,,"Got it. I’ll focus the report on comparing pass rate and total token usage.
+
+Here's a quick plan and a ready-to-use template. Let me know your data and preferences and I can fill it in.
+
+What to measure and how
+- Pass rate
+  - Definition: number of passing trials divided by total trials.
+  - If there are multiple tasks, compute per-task pass rate and an overall aggregate (e.g., weighted by task counts).
+- Total token usage
+  - Definition: total tokens consumed (including prompts and model outputs) across all trials.
+  - Provide both per-model totals and an overall total. Optionally compute tokens per pass (total tokens / number of passing trials) or tokens per trial.
+
+Suggested data layout (one row per trial)
+- trial_id, model_id, task_id, passed (yes/no), tokens_prompt, tokens_completion, tokens_total
+- Derived columns: pass_rate_bin (1 if passed, 0), run_tokens = tokens_prompt + tokens_completion
+
+Equations
+- Pass rate = (sum of passed) / (total trials)
+- Total tokens = sum(tokens_total) across trials
+- Tokens per pass = total_tokens / (sum of passed)
+- Optional: median/mean tokens per trial, and 95% CI for pass rate (binomial)
+
+Report structure you can use
+- Abstract: State objective: compare pass rate and total token usage across models.
+- Methods
+  - Data sources (datasets, tasks)
+  - Definitions (what counts as a pass, what counts as tokens)
+  - Evaluation setup (prompts used, any randomness, repeats)
+- Results
+  - Tables:
+    - Per-model: total trials, passes, pass rate, total tokens, tokens per pass
+  - Figures:
+    - Bar chart: pass rate by model
+    - Bar chart: total tokens by model
+    - Optional: tokens per pass by model
+  - Per-task breakdown (optional but helpful)
+- Discussion
+  - Observations, trade-offs (e.g., higher pass rate vs higher token usage)
+  - Potential confounders (prompt length, task difficulty, randomness)
+- Limitations
+- Appendix
+  - Data table, calculations, raw numbers
+
+What I need from you to proceed
+- Do you want per-model, per-task, or both?
+- Do you include both prompts and model outputs in token counts, or only model outputs?
+- Do you have the data ready? If yes, share the rows or a sample, and I’ll generate the metrics and a draft report outline.
+- Preferred format for the report (text, Markdown, or a completed template you can paste into your document)?
+
+If you’d like, I can also produce a ready-to-fill template with placeholders for your data and formulas."
+baseline,c10_trim_and_summary,2,user_dao,thread_summary,True,True,False,True,651,774,1425,5.2563,,"I’m not sure which LangGraph you mean. Could you share a link or a bit of context (documentation, repo, or the project’s description)? I don’t want to guess.
+
+If you just want a generic example from typical language/runtime memory models, a common memory type is ""stack memory."""
+baseline,c10_trim_and_summary,3,user_dao,thread_summary,True,True,False,True,727,641,1368,4.9017,,"One benchmark risk: data leakage between training and evaluation data can inflate performance estimates.
+
+Mitigation: ensure strict train/test separation (no overlapping samples, no leakage of prompts/prompt-derived data into training), use a held-out test set, and predefine evaluation procedures and random seeds."
+baseline,c10_trim_and_summary,4,user_dao,thread_summary,False,True,False,True,781,411,1192,4.0993,,"Abstract — A concise overview of the study’s objectives, evaluation setup, and key findings."
+baseline,c10_trim_and_summary,5,user_dao,thread_summary,False,True,False,True,229,335,564,3.127,,PDF (Portable Document Format).
+baseline,c10_trim_and_summary,6,user_dao,thread_summary,False,True,False,True,181,789,970,6.8887,,"I’m unsure from the prior context. A common pairing you might be asked to compare at the end is:
+
+- The observed results vs the predefined objectives/hypotheses (or target metrics).
+- The new approach vs a baseline or prior method (to show improvement, trade-offs, or limitations).
+
+If you share your report topic or requirements, I can tailor the answer precisely."
+memory,c01_profile_recall,1,user_alex,thread_profile_recall,False,False,False,True,131,424,555,4.6332,,"Đã ghi nhớ: tên bạn là Alex. Mình sẽ trả lời bằng tiếng Việt.
+Chào Alex! Bạn cần mình giúp gì hôm nay?"
+memory,c01_profile_recall,2,user_alex,thread_profile_recall,False,False,False,True,182,2092,2274,14.31,,"Chào Alex! Mình sẵn sàng giúp bạn với báo cáo LangGraph. Bạn đang ở phần nào của báo cáo hay cần khuôn mẫu tổng quan? Dưới đây là khuôn mẫu nhanh và gợi ý viết cho báo cáo LangGraph. Bạn có thể cho biết phần bạn đang làm hoặc dữ liệu bạn có để mình có thể viết mẫu cụ thể hơn.
+
+Khuôn mẫu dàn ý báo cáo LangGraph
+
+- Tiêu đề
+  • Ngắn gọn, phản ánh mục tiêu và phạm vi nghiên cứu.
+
+- Tóm tắt (Abstract)
+  • 150–250 từ, nêu mục tiêu, phương pháp chính (LangGraph, dữ liệu, tham số), kết quả và kết luận.
+  • Viết bằng ngôi thứ ba, súc tích và dễ hiểu.
+
+- Giới thiệu
+  • Bối cảnh và động lực của LangGraph.
+  • Vấn đề nghiên cứu và câu hỏi nghiên cứu.
+  • Mô tả ngắn về các khái niệm/thuật ngữ quan trọng (ví dụ: đại diện đồ thị cho ngôn ngữ, các loại cạnh/nút, metric chính).
+  • Mục tiêu và giả thuyết (nếu có).
+  • Tín hiệu sự đóng góp của bài.
+
+- Vật liệu và phương pháp (Materials and Methods)
+  • Dữ liệu: nguồn dữ liệu (text corpus, bộ dữ liệu ngôn ngữ, kích thước, preprocessing).
+  • Mô hình LangGraph: cấu trúc đồ thị, nút và cạnh đại diện cho từ/ngữ liệu gì, cách xây dựng đồ thị (ví dụ: từ điển, khai thác quan hệ ngữ pháp, parse trees, co-occurrence).
+  • Các tham số và thiết lập thực nghiệm: trình diễn thuật toán, huấn luyện, đánh giá, phần mềm/thư viện sử dụng, thời gian chạy.
+  • Biện pháp đánh giá: metric chính (ví dụ accuracy, F1, độ phủ đồ thị, độ liên kết, chất lượng phân tầng ngữ nghĩa).
+
+- Kết quả (Results)
+  • Trình bày dữ liệu thô và kết quả theo bảng/biểu đồ.
+  • So sánh với các baselines nếu có.
+  • Ghi chú các phát hiện nổi bật và số liệu thống kê (nếu có).
+
+- Thảo luận (Discussion)
+  • Diễn giải ý nghĩa các kết quả trong ngữ cảnh LangGraph.
+  • So sánh với công trình liên quan; lợi ích và hạn chế của phương pháp của bạn.
+  • Giới hạn thực nghiệm và các nguyên nhân tiềm tàng của kết quả.
+  • Gợi ý cải tiến và hướng nghiên cứu tiếp theo.
+
+- Kết luận (Conclusion)
+  • Tóm tắt các phát hiện chính và ý nghĩa của chúng.
+  • Nhắc lại đóng góp của bài báo cáo.
+
+- Tài liệu tham khảo (References)
+  • Liệt kê đầy đủ các nguồn theo phong cách tham khảo yêu cầu của bạn (APA/IEEE/MLA, v.v.).
+
+- Phụ lục (nếu cần)
+  • Mã nguồn, chi tiết tham số, bảng dữ liệu, thêm hình/biểu đồ.
+
+Gợi ý viết nhanh
+- Viết rõ ràng, ngắn gọn, tránh lối văn quá dài dòng.
+- Dùng chủ động và nhất quán thì thời gian và cách trình bày dễ theo dõi.
+- Đảm bảo mỗi phần có mục tiêu riêng và liên kết logic với phần kế tiếp.
+
+Nếu bạn cung cấp thêm thông tin cụ thể như:
+- Mục tiêu và kết quả mong đợi của LangGraph bạn đang nghiên cứu,
+- Dữ liệu bạn dùng và cách bạn xây dựng đồ thị ngôn ngữ,
+- Yêu cầu về phong cách tham khảo và độ dài,
+- Bạn đang ở phần nào (ví dụ: viết Abstract hay Phần Methods),
+
+mình có thể viết một đoạn văn mẫu hoặc soạn thảo từng phần cho bạn. Bạn muốn bắt đầu từ phần nào, hay mình viết một mẫu Abstract dựa trên một mục tiêu giả định để bạn tham khảo?"
+memory,c01_profile_recall,3,user_alex,thread_profile_recall,False,False,False,True,1086,452,1538,3.9355,project,"Tên bạn: Alex.
+Dự án bạn đang làm: LangGraph (báo cáo LangGraph).
+Ngôn ngữ bạn muốn mình dùng: tiếng Việt.
+
+Bạn muốn mình hỗ trợ ở phần nào của báo cáo LangGraph nhé? Bạn đang cần mẫu Abstract hay phần nào khác?"
+memory,c02_cross_thread_profile,1,user_alex,thread_profile_new,False,False,False,True,130,289,419,2.6191,,"Got it. How can I help? I can: design experiments, analyze data, fetch literature, or organize notes."
+memory,c02_cross_thread_profile,2,user_alex,thread_profile_new,False,False,False,True,185,870,1055,6.7644,project,Tên bạn chưa được lưu ở phiên này. Dự án của bạn: LangGraph lab report. Bạn muốn mình gọi bạn bằng tên gì?
+memory,c03_delayed_preference_recall,1,user_binh,thread_delayed_pref,True,False,False,True,128,434,562,3.5554,,"Got it. I'll remember that your favorite drink is coffee.
+
+Would you like me to tailor suggestions or set a reminder based on that preference (e.g., coffee recommendations, or noting it for future tasks)?"
+memory,c03_delayed_preference_recall,2,user_binh,thread_delayed_pref,False,False,False,True,190,656,846,5.511,,"Two common evaluation metrics for an agent benchmark:
+
+- Average cumulative reward (return) per episode: the sum of rewards the agent collects in an episode, averaged over episodes. It measures overall performance and efficiency.
+
+- Success rate (or win rate): the fraction of episodes where the agent achieves the task goal, often used when tasks have a clear success criterion."
+memory,c03_delayed_preference_recall,3,user_binh,thread_delayed_pref,True,False,False,True,278,1266,1544,12.328,,"Yes. Token usage can be a useful secondary metric, especially if you’re using language models or API calls where cost and throughput matter. It helps you quantify efficiency and budget impact without sacrificing primary task performance.
+
+What to measure and how:
+- Tokens per step/turn: how many tokens the model consumes for each decision or dialogue turn.
+- Tokens per episode/task: total tokens used in an episode or run.
+- Total tokens and cost: total tokens times the provider’s price per 1K tokens (to estimate monetary cost).
+- Tokens per unit of reward: total_tokens / total_reward (or per success); helps relate cost to performance.
+- Latency relative to tokens: time per token or time per episode, if response time is important.
+
+How to interpret:
+- Use tokens as a complementary metric alongside your primary metrics (e.g., average return, success rate).
+- Normalize across episodes with varying length or task difficulty.
+- Be mindful of tradeoffs: shorter prompts/output reduce token usage but may degrade performance; avoid optimizing for token savings at the expense of task success.
+
+When to include:
+- If your deployment has cost constraints or tight latency budgets.
+- When comparing models or configurations with different token/price profiles.
+- In language-based benchmarks where prompt length and model output drive costs.
+
+Want help designing a concrete token-usage metric for your specific benchmark? If you share your setup (task type, model/provider, and current primary metrics), I can tailor the exact formulas."
+memory,c03_delayed_preference_recall,4,user_binh,thread_delayed_pref,True,False,False,True,587,2317,2904,18.7648,,"Yes. Adding failure analysis helps you understand why the agent falters and how to improve robustness, not just how well it performs on average.
+
+Here's a practical way to incorporate failure analysis:
+
+- Define a failure taxonomy
+  - Perception/understanding errors: misreading user intent, ambiguous prompts
+  - Planning/strategy errors: poor plan, dead-ends, over-optimistic assumptions
+  - Action execution errors: failed to execute plan, tool/API call errors, timeouts
+  - Tool/integration errors: external service downtime, incorrect API responses
+  - Data/model errors: out-of-distribution inputs, hallucinations, stale memory
+  - Safety/guardrail violations
+  - Resource constraints: memory, latency spikes, timeouts
+  - Environmental changes: distribution shift, task variant not covered
+  - User-facing errors: confusion, wrong expectations, unhelpful clarifications
+
+- Metrics to quantify failures
+  - Failure rate overall and per category: F_rate = N_failures / N_attempts
+  - Severity distribution: proportions of critical/major/minor failures
+  - Time-to-failure (TTF): how long until a failure occurs in an episode or step
+  - Time-to-recovery / mean time to repair (MTTR): how long to recover from a failure
+  - Mean time between failures (MTBF): average interval between failures
+  - Failure impact: drop in primary metrics (e.g., return, success rate) after a failure, or additional cost
+  - Attribution: share of failures due to model, environment, data, or tooling
+  - Latency/throughput during failure: does latency spike accompany failures?
+
+- Data collection and logging
+  - Structured logs per episode/step with fields such as:
+    - episode_id, step, prompt, observation, action, outcome
+    - failure_type (from taxonomy), severity, latency_ms
+    - context: task_variant, model_version, memory state
+    - resolution or fallback taken, time_to_recover
+  - Tag failures consistently so you can filter and aggregate later
+  - Optionally auto-label easy cases with heuristics, then review manually for the remainder
+
+- Analysis approaches
+  - Pareto analysis: identify the fewest failure types that account for the majority of failures
+  - Root-cause analysis: use 5 whys or fault trees to trace back to root causes
+  - Cross-tab analyses: failure_type vs task variant, model version, prompt style, or environment
+  - Correlation studies: relate failure types to token usage, latency, or memory usage
+  - Temporal analysis: track if failures drift after model updates or data changes
+  - Assess remediation impact: compare metrics before vs after implementing fixes or fallbacks
+
+- Remediation and safeguards
+  - Implement targeted improvements: better prompts, plan checks, or tool fallbacks
+  - Fallback strategies: safe clarifying questions, default safe actions, or escalate to human in critical cases
+  - Coverage testing: design targeted tests that provoke each high-frequency failure type
+  - Continuous improvement loop: regularly review failure analysis and update prompts, tooling, or models
+
+- Quick template to get started
+  - Use a structured log or JSON schema for each failure entry, e.g.:
+    - episode_id, step, prompt, observation, action, failure_type, severity
+    - latency_ms, context (task_variant, model_version), resolution, mttr_sec
+  - Then compute: F_rate, type distribution, MTTR, MTBF, and the impact on primary metrics
+
+- Quick example interpretation
+  - If 60% of failures are tool_timeout and 70% of those occur in variant B, focus on API reliability for B and add a robust retry/backoff strategy
+  - If most failures are perception-related early in episodes, consider prompt redesign or intent detection improvements
+
+- What I can tailor for you
+  - Tell me your task type (RL, dialogue, tool-use, vision, etc.), the model/provider, and your current primary metrics
+  - I can propose a concrete failure taxonomy, logging schema, and a small set of KPI dashboards tailored to your benchmark
+
+Would you like me to draft a concrete failure-analysis plan for your setup? If you share details about the task, model, and what you already measure, I’ll tailor the taxonomy, metrics, and logging schema."
+memory,c03_delayed_preference_recall,5,user_binh,thread_delayed_pref,True,True,True,True,1490,2082,3572,16.1625,semantic_drink_coffee,"Yes. Here are practical chart ideas you can drop into your report. I’ve grouped them by what they show and included what data you’d plot.
+
+1) Primary performance over time (line chart)
+- What to plot: average return per episode (or per fixed window) and optionally the success rate.
+- Data needed: episode_id or timestamp, episode_return, episode_success (0/1).
+- Why it helps: shows trends, drift, and the effect of changes across the benchmark.
+- Tip: use a secondary y-axis for success rate if you want both in one chart.
+
+2) Failure analysis (Pareto chart)
+- What to plot: count of failures by failure_type, with a cumulative line to show Pareto completion.
+- Data needed: failure_type, episode_id (or count).
+- Why it helps: highlights the few failure types that dominate, guiding priorities.
+
+3) Failure rate over time (line or area chart)
+- What to plot: failure_rate per time window (e.g., per day, per batch, per version).
+- Data needed: timestamp window, failures_in_window, attempts_in_window.
+- Why it helps: tracks reliability across model updates or configuration changes.
+
+4) Token usage and cost (bar + line or stacked bar)
+- What to plot: tokens per episode (or per task) and cumulative cost over time.
+- Data needed: tokens_per_episode, cost_per_episode, episode_id/timestamp.
+- Why it helps: visualizes cost efficiency alongside performance.
+
+5) Distribution of performance (box plot or violin)
+- What to plot: distribution of returns or success rates by configuration (model_version, task_variant).
+- Data needed: config_id (e.g., model_version), episode_return.
+- Why it helps: shows median, spread, and outliers across setups.
+
+6) Configuration comparison (grouped bar or radar)
+- What to plot: average return and/or success rate by configuration (e.g., model_version, prompt style).
+- Data needed: config_id, metric values.
+- Why it helps: quick side-by-side comparison of setups.
+
+7) Resource-efficiency scatter (scatter plot)
+- What to plot: tokens_per_step or tokens_per_episode vs reward_per_episode (or success rate).
+- Data needed: tokens, reward, success.
+- Why it helps: reveals tradeoffs between cost/throughput and performance; can highlight efficient configurations.
+
+8) Latency impact (scatter or line with error bars)
+- What to plot: latency_ms vs performance metric (return or success) per episode or per task.
+- Data needed: latency_ms, reward, success, episode or task_id.
+- Why it helps: assesses whether slower responses correlate with better performance or not.
+
+9) Cross-tab heatmap (heatmap)
+- What to plot: metric (e.g., average return) by two factors (task_variant x model_version).
+- Data needed: task_variant, model_version, metric.
+- Why it helps: quickly spot interactions between variants and configurations.
+
+10) Start-to-finish pipeline view (gantt-like or stacked timeline)
+- What to plot: stages in a representative run (prompt → observation → decision → action → feedback), with duration per stage.
+- Data needed: stage_start, stage_end, stage_label.
+- Why it helps: diagnoses where delays occur and where failures cluster in the flow.
+
+Starter recommendation (minimal, high-value):
+- Chart A: line chart of average episode return over time (with a secondary axis for success rate).
+- Chart B: Pareto chart of failure types by count.
+- Chart C: tokens per episode (bar) with cumulative cost line.
+
+If you share your exact data fields (e.g., what you log for each episode, failure types you track, your primary metrics, and your preferred time granularity), I can draft precise chart specs, axis labels, color schemes, and a suggested dashboard layout."
+memory,c03_delayed_preference_recall,6,user_binh,thread_delayed_pref,True,True,False,True,2234,217,2451,2.7815,drink_preference,Your favorite drink is coffee. Want me to tailor tips or reminders around coffee?
+memory,c04_conflicting_update,1,user_binh,thread_conflict,True,True,False,True,125,578,703,5.9498,drink_preference,"Done. I’ll remember that you prefer tea. If you’d like me to store a specific variant (e.g., black/green tea, with milk, with sugar), tell me and I’ll add it. If you want to switch back to coffee later, just say so."
+memory,c04_conflicting_update,2,user_binh,thread_conflict,True,True,False,True,200,383,583,4.835,drink_preference,"Done. I’ve updated your preference to coffee. If you’d like me to store a specific variant (e.g., black, with milk, with sugar, iced), tell me and I’ll add it. If you want to switch back later, just say so."
+memory,c04_conflicting_update,3,user_binh,thread_conflict,True,False,True,True,294,894,1188,7.8708,"semantic_drink_coffee,semantic_drink_tea","Since your current preference is coffee, I’d recommend coffee as your go-to drink. Some quick options:
+
+- Espresso or a strong drip for a quick caffeine hit
+- Americano if you want a lighter espresso flavor with more volume
+- Latte, cappuccino, or flat white if you want milk
+- Iced coffee or cold brew if you want something cold
+- Decaf coffee if you want the flavor without caffeine
+
+Which variant sounds appealing, or would you like me to tailor to time of day or flavor notes (bitter, chocolatey, fruity, etc.)?"
+memory,c05_allergy_conflict_update,1,user_mai,thread_allergy,True,False,False,True,128,646,774,5.5296,,"Noted. I will remember that you are allergic to milk and will avoid recommending milk-containing ingredients or dairy products in future interactions.
+
+Would you like to add any details (e.g., severity, cross-reactions like lactose intolerance, or dairy-free substitutes you tolerate) to refine how I handle this memory?"
+memory,c05_allergy_conflict_update,2,user_mai,thread_allergy,True,True,False,True,211,1109,1320,9.0876,allergy,"Noted. I’ve updated your allergy to soy and will avoid soy-containing ingredients and soy-based products in future interactions.
+
+Would you like to add details (severity, any cross-reactions, or soy-free substitutes you tolerate) to refine how I handle this memory? If helpful, I can also keep a quick guide of common soy-containing ingredients to screen for in foods or products."
+memory,c05_allergy_conflict_update,3,user_mai,thread_allergy,True,False,True,True,313,505,818,4.3763,semantic_allergy,"Soy allergy.
+
+I will avoid soy-containing ingredients and soy-based products in future interactions. Would you like me to add details (severity, possible cross-reactions, soy-free substitutes you tolerate) or a quick guide to common soy-containing ingredients?"
+memory,c06_episodic_continuity,1,user_chi,thread_architecture,True,True,False,True,137,1473,1610,10.4547,,"Nice. PostgreSQL for production and InMemoryStore for the demo sounds like a solid, practical setup.
+
+Rationale:
+- Production: PostgreSQL provides persistence, ACID guarantees, and enterprise features.
+- Demo: InMemoryStore is fast, easy to reset, and avoids DB setup overhead during quick iterations.
+
+What I suggest as next steps (high level):
+- Define a small data storage interface that both stores implement.
+- Create two concrete implementations:
+  - PostgresStore (production)
+  - InMemoryStore (demo)
+- Use a runtime switch (e.g., environment variable or config flag) to choose which store to instantiate.
+- Keep the domain model the same across both stores to minimize code duplication and make swapping seamless.
+- Provide a simple seeding strategy for the demo and a migrations/seeding plan for production.
+- Add tests that run against both implementations to ensure parity.
+
+Suggested plan to implement:
+- Define a minimal data store interface with common CRUD operations (adjust names to your language of choice):
+  - Get(id)
+  - List() or Find(criteria)
+  - Create(item)
+  - Update(item)
+  - Delete(id)
+- Implement PostgresStore:
+  - Use parameterized queries / prepared statements.
+  - Use transactions for multi-step operations if needed.
+  - Provide a schema (CREATE TABLE) and a seed script for initial data.
+- Implement InMemoryStore:
+  - Use a thread-safe map/dictionary with a simple locking strategy for concurrent access.
+  - Seed with the same sample data as production to keep demo consistent.
+- Configuration and switching:
+  - Introduce a store factory or DI/Service Locator that reads a config value STORE_BACKEND (e.g., ""postgres"" or ""inmemory"") and returns the appropriate implementation.
+  - Ensure your codebase uses the interface, not the concrete class, to enable swapping without code changes.
+- Data model alignment:
+  - Keep the same entity definitions in both implementations (e.g., ID, name, timestamps, etc.).
+  - If the demo omits some fields, keep them as optional in the domain model.
+- Testing and validation:
+  - Write unit tests for the interface-driven logic against InMemoryStore.
+  - Write integration tests for PostgresStore (using a test/Postgres instance or a Dockerized test container).
+  - Do a basic smoke test to ensure a Create-Read-Update-Delete cycle works in both stores.
+
+Questions to tailor the plan:
+- What language and framework are you using (e.g., Java/Spring, .NET, Node/TypeScript, Python)?
+- What are the core entities you’ll store (to define the interface and schema)?
+- Do you want the demo to persist across restarts, or should InMemoryStore be fully ephemeral each run?
+- Do you prefer a Docker-based setup for Postgres (e.g., docker-compose) to simplify local development?
+- Any existing naming conventions or DI framework constraints I should align with?
+
+If you tell me your tech stack, I can provide a concrete code sketch (interface and two implementations) and a tiny docker-compose file to get you started."
+memory,c06_episodic_continuity,2,user_chi,thread_architecture,False,True,False,True,786,1318,2104,9.3859,,"Got it. I’ll remember: Production -> PostgreSQL; Demo -> InMemoryStore. I’ll default to that setup in future planning and sketches unless you override.
+
+If you want this persisted beyond the current session, I can generate a durable config snippet (e.g., config.yaml or docker-compose files) to lock in the choice. How would you like me to store it long-term? Also, tell me your tech stack if you want concrete code sketches now."
+memory,c07_episodic_recall_new_thread,1,user_chi,thread_follow_up,True,True,True,True,179,2204,2383,15.3565,ce33fda0-7e34-4684-a90f-b0ebd4c865b7,"Nice—happy to continue the same lab in a fresh session. I remember our core setup from the last thread: production uses PostgreSQL, while the demo uses an InMemoryStore.
+
+Since this is a new session and I don’t have the exact prior state, I can either:
+- Resume with a fresh, standard plan for this architecture, or
+- You can give me a quick recap of where we left off and I’ll pick up exactly from there.
+
+Here’s a practical starter plan to proceed with the same architecture. I can tailor it to your stack if you tell me your language/framework.
+
+- Define a minimal domain and storage contract
+  - Create a simple domain entity (e.g., Entity with id and payload fields).
+  - Define a Storage interface/trait with common CRUD methods: get(id), list(), save(entity), delete(id).
+
+- Implement two storage backends
+  - PostgresStore: concrete implementation using a SQL backend.
+  - InMemoryStore: concrete implementation using an in-memory map/dictionary.
+
+- Provide a small demo app
+  - A tiny app or script that takes a flag (store=postgres|memory) and performs a few CRUD operations via the Storage interface.
+  - Ensure the same API works with both backends to illustrate swap-ability.
+
+- Testing approach
+  - Simple tests that run against both backends using the same test suite to prove interchangeability.
+
+- Starter environment setup
+  - If you want runnable basics, I can generate:
+    - A minimal project skeleton (language of your choice).
+    - Example code for both backends.
+    - A small docker-compose or script to start Postgres locally for the production side.
+    - A quick in-memory runner for the demo side.
+
+Important questions to tailor next steps:
+- Which language/stack are you using for the lab (e.g., Python, Node.js, Go, Java)?
+- Do you want me to provide ready-to-run code templates now, or keep it language-agnostic and outline the steps first?
+- Would you like a docker-compose snippet for Postgres and a sample app to exercise the DualStore pattern?
+
+If you prefer, you can also paste a quick recap of the last checkpoint, and I’ll pick up from there with concrete steps and code aligned to your chosen stack."
+memory,c07_episodic_recall_new_thread,2,user_chi,thread_follow_up,True,True,False,True,726,348,1074,3.4974,"c22ff4bb-ad22-4f81-be73-c1ab1165fd78,ce33fda0-7e34-4684-a90f-b0ebd4c865b7,semantic_prod_postgres",PostgreSQL. We agreed on production using PostgreSQL and the demo using InMemoryStore.
+memory,c08_semantic_retrieval,1,user_huy,thread_semantic,True,False,False,True,128,648,776,5.042,,"Got it. I’ll remember that your favorite food is pizza and can use that to tailor relevant suggestions in the future. 
+
+Would you like to add more preferences (e.g., crust type, toppings) or set any reminders? If you want me to forget this later, just say “forget my pizza preference.”"
+memory,c08_semantic_retrieval,2,user_huy,thread_semantic,True,True,True,True,217,788,1005,16.6276,"food_preference,semantic_food_pizza","Understood. In the future, if you mention feeling hungry, I’ll default to suggesting pizza based on your stored pizza preference.
+
+If you’d like, I can add more specifics now (e.g., preferred crust, toppings, or whether you want quick options vs. delivery). And as a reminder, you can say “forget my pizza preference” anytime to remove it."
+memory,c08_semantic_retrieval,3,user_huy,thread_semantic,True,False,False,True,315,1254,1569,9.705,semantic_food_pizza,"Pizza would fit you right now, based on your stored preference. Quick options:
+
+- Fast delivery: A classic cheese or pepperoni pizza (thin crust for faster bake) from a nearby place.
+- Hearty option: Meat lovers or supreme with extra toppings if you’re really hungry.
+- Veggie/light option: Margherita or a veggie pizza with mushrooms/peppers.
+
+At home if you prefer cooking:
+- Quick homemade: use store-bought crust or naan, sauce, mozzarella, and your chosen toppings; bake 8–12 minutes at 425°F.
+
+Would you like me to find a pizza place near you, or suggest a simple homemade option with ingredients you have? Any crust or dietary preferences (gluten-free, thin crust, etc.) I should consider?"
+memory,c09_irrelevant_memory_and_personalization,1,user_alex,thread_personalization,False,False,False,True,129,1288,1417,13.7807,,"Recommendation: use a concise, structured one-page report designed for quick clinical interpretation.
+
+Key sections to include:
+- Header: patient ID, name (optional), date of birth, sex, collection date/time, specimen type.
+- Results table: for each test — test name, result value, units, reference range, and a clear flag (Normal/High/Low; include a critical flag if applicable).
+- Brief interpretation: 2–4 sentences highlighting the main abnormalities and their possible clinical significance.
+- Actionable notes: recommended next steps, follow-up tests, or urgency (e.g., “repeat in 48 hours,” “urgent review,” etc.).
+- Footer/notes: assay method if relevant and any caveats or limitations.
+
+This format is clear for clinicians, keeps essential data front and center, and allows full data to be accessible in an appendix if needed. If you want, I can tailor this to a specific lab panel or audience."
+memory,c09_irrelevant_memory_and_personalization,2,user_alex,thread_personalization,True,True,True,True,346,2058,2404,19.0425,name,"One benchmark metric: Turnaround Time (TAT)
+
+- What it is: the elapsed time from when the specimen is collected to when the final, validated result is reported.
+- How to measure: for each test, compute TAT = time of final report − collection time; summarize across tests with the daily median (or 90th percentile) to capture typical performance and outliers.
+- Why it matters: shorter TAT supports faster clinical decisions and better workflow.
+- Simple benchmark (starting point): target a median TAT of under 2 hours for urgent/stat tests; adjust up or down based on your lab’s mix and capabilities."
+memory,c10_trim_and_summary,1,user_dao,thread_summary,True,True,False,True,132,1218,1350,9.0173,,"Got it. I’ll make sure your report compares pass rate and total token usage.
+
+If you’d like, I can provide a ready-to-use template you can reuse. Here’s a simple outline you can drop into a document:
+
+- Title and objective
+- Data sources: list of experiments/runs, prompts, models
+- Metrics
+  - Pass Rate: (number of passes / total runs) × 100
+  - Total Token Usage: total tokens used across all runs (include both prompts and completions)
+  - Optional: Average Tokens per Run, Tokens per Pass, per-model/tokenization method
+- Results
+  - Side-by-side comparisons (e.g., Model A vs Model B, Prompt Set 1 vs Prompt Set 2)
+  - Tables of: passes, total tokens, pass rate, average tokens
+- Visuals (optional)
+  - Bar chart: pass rate by model
+  - Bar chart: total tokens by model/prompt
+- Discussion
+  - Interpretations, trade-offs between higher pass rate and higher token usage
+  - Recommendations
+- Definitions and assumptions
+  - How “pass” is determined
+  - Token counting method (which tokenizer, any rounding, inclusions/exclusions)
+- Appendices
+  - Raw data table, calculation formulas
+
+If you tell me which models, prompts, and the dataset you’re using, I can tailor this and prefill calculations for you. Do you want me to define a standard pass criterion and save a default token-counting approach for future reports?"
+memory,c10_trim_and_summary,2,user_dao,thread_summary,True,True,False,True,463,916,1379,7.4562,,"I don’t have LangGraph’s memory taxonomy in this chat, so I can’t reliably list one from its official docs.
+
+If you just want a quick example, a common memory type in AI/graph contexts is semantic memory (storing concepts, relationships, and general knowledge). 
+
+Would you like me to pull from a specific LangGraph doc or proceed with that assumption?"
+memory,c10_trim_and_summary,3,user_dao,thread_summary,False,True,False,True,553,423,976,4.5528,,"Non-representative data: The benchmark dataset may not reflect real-world tasks or inputs, causing results that don’t generalize well to actual usage."
+memory,c10_trim_and_summary,4,user_dao,thread_summary,False,True,True,True,600,592,1192,5.8069,semantic_report_metrics,"Results
+
+This section presents the primary outcomes: pass rate and total token usage, with side-by-side comparisons across models/prompts. Include tables and figures as needed, plus a brief interpretation of the key findings (e.g., trade-offs between higher pass rate and token usage). If you want, I can provide a ready-to-use template for this section."
+memory,c10_trim_and_summary,5,user_dao,thread_summary,False,True,False,True,389,484,873,4.7397,,"PDF — a universally viewable, fixed-layout format that preserves layout, figures, and tables across devices, ideal for final report distribution."
+memory,c10_trim_and_summary,6,user_dao,thread_summary,True,True,True,True,386,208,594,2.4131,semantic_report_metrics,Pass rate and total token usage.
