@@ -9,19 +9,18 @@ from typing import Any
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_openai import ChatOpenAI
-from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.runtime import Runtime
-from langgraph.store.memory import InMemoryStore
 from app.memory import (
+    EpisodicMemoryBackend,
+    ProfileMemoryBackend,
+    SemanticMemoryBackend,
+    ShortTermMemoryBackend,
     build_summary,
     extract_episodic_memory,
     extract_profile_memories,
     extract_semantic_memories,
     format_memory_section,
-    retrieve_episodic_memories,
-    retrieve_profile_memories,
-    retrieve_semantic_memories,
     should_write_memory,
 )
 from app.prompts import (
@@ -47,6 +46,9 @@ class AgentState(MessagesState):
 class AgentContext:
     user_id: str
     enable_memory: bool
+    profile_backend: ProfileMemoryBackend | None = None
+    episodic_backend: EpisodicMemoryBackend | None = None
+    semantic_backend: SemanticMemoryBackend | None = None
 
 
 def normalize_base_url(base_url: str | None) -> str | None:
@@ -82,14 +84,14 @@ def _recent_messages(messages: list[BaseMessage], keep_last_messages: int = 6) -
 
 
 def prepare_context(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
-    if not runtime.context.enable_memory or runtime.store is None:
+    if not runtime.context.enable_memory:
         return {"summary": "", "user_profile": [], "episodes": [], "semantic_hits": [], "retrieved_memory_keys": {}}
 
     last_user_message = str(state["messages"][-1].content)
     summary = build_summary(state["messages"])
-    profile_memories = retrieve_profile_memories(runtime.store, runtime.context.user_id, last_user_message)
-    episodic_memories = retrieve_episodic_memories(runtime.store, runtime.context.user_id, last_user_message)
-    semantic_memories = retrieve_semantic_memories(runtime.store, runtime.context.user_id, last_user_message)
+    profile_memories = runtime.context.profile_backend.query(runtime.context.user_id, last_user_message) if runtime.context.profile_backend else []
+    episodic_memories = runtime.context.episodic_backend.query(runtime.context.user_id, last_user_message) if runtime.context.episodic_backend else []
+    semantic_memories = runtime.context.semantic_backend.query(runtime.context.user_id, last_user_message) if runtime.context.semantic_backend else []
     return {
         "summary": summary,
         "user_profile": profile_memories,
@@ -133,7 +135,7 @@ def call_model_factory(model: ChatOpenAI):
 
 
 def write_memory(state: AgentState, runtime: Runtime[AgentContext], config: RunnableConfig) -> dict[str, Any]:
-    if not runtime.context.enable_memory or runtime.store is None:
+    if not runtime.context.enable_memory:
         return {}
 
     thread_id = config["configurable"]["thread_id"]
@@ -145,31 +147,16 @@ def write_memory(state: AgentState, runtime: Runtime[AgentContext], config: Runn
         return {}
 
     profile_records = extract_profile_memories(str(last_user.content))
-    for record in profile_records:
-        runtime.store.put(
-            ("profile", runtime.context.user_id),
-            record.key,
-            record.value,
-            index=["text", "value"],
-        )
+    if runtime.context.profile_backend is not None:
+        runtime.context.profile_backend.upsert(runtime.context.user_id, profile_records)
 
     semantic_records = extract_semantic_memories(str(last_user.content), profile_records)
-    for record in semantic_records:
-        runtime.store.put(
-            ("semantic", runtime.context.user_id),
-            record.key,
-            record.value,
-            index=["text", "value", "tags"],
-        )
+    if runtime.context.semantic_backend is not None:
+        runtime.context.semantic_backend.upsert(runtime.context.user_id, semantic_records)
 
     episodic_record = extract_episodic_memory(str(last_user.content), str(last_ai.content), thread_id)
-    if episodic_record is not None:
-        runtime.store.put(
-            ("episodes", runtime.context.user_id),
-            episodic_record.key,
-            episodic_record.value,
-            index=["text", "tags"],
-        )
+    if runtime.context.episodic_backend is not None:
+        runtime.context.episodic_backend.append(runtime.context.user_id, episodic_record)
     return {}
 
 
@@ -177,10 +164,9 @@ def build_agent_graph(
     *,
     model_name: str,
     enable_memory: bool,
-    store: InMemoryStore | None = None,
-) -> tuple[Any, InMemorySaver]:
+    short_term_backend: ShortTermMemoryBackend,
+) -> tuple[Any, ShortTermMemoryBackend]:
     model = create_model(model_name)
-    checkpointer = InMemorySaver()
     builder = StateGraph(AgentState, context_schema=AgentContext)
 
     if enable_memory:
@@ -190,13 +176,13 @@ def build_agent_graph(
         builder.add_edge(START, "prepare_context")
         builder.add_edge("prepare_context", "call_model")
         builder.add_edge("call_model", "write_memory")
-        graph = builder.compile(checkpointer=checkpointer, store=store)
+        graph = builder.compile(checkpointer=short_term_backend.checkpointer)
     else:
         builder.add_node("call_model", call_model_factory(model))
         builder.add_edge(START, "call_model")
-        graph = builder.compile(checkpointer=checkpointer)
+        graph = builder.compile(checkpointer=short_term_backend.checkpointer)
 
-    return graph, checkpointer
+    return graph, short_term_backend
 
 
 def build_input(user_message: str) -> dict[str, Any]:

@@ -10,7 +10,7 @@ from typing import Any
 from langchain_core.messages import AIMessage
 
 from app.graph import AgentContext, build_agent_graph, build_input
-from app.memory import create_store
+from app.memory import EpisodicMemoryBackend, ProfileMemoryBackend, SemanticMemoryBackend, ShortTermMemoryBackend
 
 
 @dataclass
@@ -28,11 +28,14 @@ class LabAgent:
         self.mode = mode
         self.enable_memory = mode == "memory"
         self.model_name = model_name or os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
-        self.store = create_store(enable_semantic_search=self.enable_memory) if self.enable_memory else None
+        self.short_term_backend = ShortTermMemoryBackend()
+        self.profile_backend = ProfileMemoryBackend() if self.enable_memory else None
+        self.episodic_backend = EpisodicMemoryBackend() if self.enable_memory else None
+        self.semantic_backend = SemanticMemoryBackend() if self.enable_memory else None
         self.graph, self.checkpointer = build_agent_graph(
             model_name=self.model_name,
             enable_memory=self.enable_memory,
-            store=self.store,
+            short_term_backend=self.short_term_backend,
         )
 
     def invoke(self, *, user_message: str, thread_id: str, user_id: str) -> AgentTurnResult:
@@ -40,7 +43,13 @@ class LabAgent:
         result = self.graph.invoke(
             build_input(user_message),
             {"configurable": {"thread_id": thread_id}},
-            context=AgentContext(user_id=user_id, enable_memory=self.enable_memory),
+            context=AgentContext(
+                user_id=user_id,
+                enable_memory=self.enable_memory,
+                profile_backend=self.profile_backend,
+                episodic_backend=self.episodic_backend,
+                semantic_backend=self.semantic_backend,
+            ),
         )
         latency_seconds = time.perf_counter() - start
 

@@ -1,50 +1,80 @@
-# Lab 17: Multi-Memory Agent Với LangGraph
+# Lab 17: Multi-Memory Agent voi LangGraph
 
-## 1. Mục tiêu project
+## Tong quan
 
-Project này hiện thực một **multi-memory agent** theo đúng tinh thần của Lab 17:
+Project nay xay dung mot `multi-memory agent` de so sanh hai che do:
 
-- có **baseline agent** không dùng long-term memory
-- có **memory agent** dùng nhiều lớp memory
-- dùng **LangGraph** để tổ chức state, router và prompt injection
-- có **benchmark so sánh no-memory vs with-memory** trên `10` hội thoại nhiều turn
-- có report phân tích kết quả, quyền riêng tư và giới hạn của hệ thống
+- `baseline`: chi dua vao hoi thoai hien tai trong cung thread
+- `memory`: ket hop short-term memory, profile memory, episodic memory, semantic memory va summary
 
-Mục tiêu chính không phải build một hệ production hoàn chỉnh, mà là tạo một bản lab có kiến trúc rõ ràng, benchmark được, và đủ bằng chứng để đối chiếu với rubric chấm điểm.
+Muc tieu cua bai lab khong phai la mot he production-grade, ma la mot ban MVP co kien truc ro rang, benchmark duoc, va co du artifact de doi chieu voi rubric.
 
-## 2. Kiến trúc memory stack
+## Muc tieu bai lam
 
-Project đang tách memory thành `4` lớp riêng, đúng theo rubric:
+Project tap trung vao 5 nhom yeu cau chinh:
 
-- `short-term memory`
-  - lưu bằng `messages` + `InMemorySaver`
-  - scope theo `thread_id`
-  - dùng để giữ ngữ cảnh hội thoại gần nhất trong cùng phiên
+- co day du memory stack thay vi chi nho trong thread hien tai
+- dung `LangGraph` de to chuc state, retrieval va prompt injection
+- co co che save/update memory va xu ly fact moi de hon fact cu
+- co benchmark so sanh `no-memory` va `with-memory`
+- co reflection ve privacy, false recall va gioi han he thong
 
-- `long-term profile memory`
-  - lưu trong namespace `("profile", user_id)`
-  - chứa các durable facts như tên, ngôn ngữ, project, preference, allergy
-  - conflict resolution theo kiểu **overwrite fact cũ bằng fact mới nhất**
+## Kien truc memory
 
-- `episodic memory`
-  - lưu trong namespace `("episodes", user_id)`
-  - chứa các decision/outcome theo từng phiên, ví dụ “đã chọn PostgreSQL cho production”
-  - mỗi episode là một record riêng, không gộp thành blob
+Ban memory agent hien tai tach thanh 4 backend/interface rieng biet:
 
-- `semantic memory`
-  - lưu trong namespace `("semantic", user_id)`
-  - chứa các knowledge snippets có thể retrieve theo ý nghĩa/lexical overlap
-  - ví dụ: “nếu user nói hungry thì ưu tiên pizza”, “report cần compare pass rate và token usage”
+### 1. Short-term memory
 
-Ngoài ra còn có:
+- Interface: `ShortTermMemoryBackend`
+- Backend: `InMemorySaver`
+- Vai tro: giu lich su message theo `thread_id`
+- Muc dich: cho agent nho duoc cac turn gan nhat trong cung mot phien
 
-- `summary memory`
-  - tóm tắt các turn cũ để giữ prompt gọn hơn
-  - không tính là một trong 4 memory bắt buộc, nhưng hỗ trợ trim/token budget
+### 2. Profile memory
 
-## 3. LangGraph state và prompt injection
+- Interface: `ProfileMemoryBackend`
+- Backend: key-value store theo `user_id`
+- Luu cac fact ben vung nhu:
+  - ten
+  - ngon ngu
+  - project
+  - preference
+  - allergy
+- Conflict resolution: fact moi ghi de fact cu theo cung slot
 
-Memory agent dùng LangGraph với state riêng cho các nhóm memory:
+### 3. Episodic memory
+
+- Interface: `EpisodicMemoryBackend`
+- Backend: append-only log theo `user_id`
+- Luu cac su kien, quyet dinh, outcome cua cac phien truoc
+- Vi du:
+  - da chon PostgreSQL cho production
+  - da thong nhat report can so sanh pass rate va token usage
+
+### 4. Semantic memory
+
+- Interface: `SemanticMemoryBackend`
+- Backend: `ChromaDB`
+- Co the query theo semantic similarity
+- Neu khong co embedding backend phu hop thi fallback lexical retrieval
+- Muc dich: luu cac knowledge snippet co the tai su dung, thay vi chi dua vao exact keyword
+
+Ngoai 4 memory bat buoc, project con co:
+
+- `summary memory`: tom tat hoi thoai cu de giam do dai prompt va ho tro trim context
+
+## LangGraph Flow
+
+Memory agent duoc to chuc theo flow:
+
+1. nhan user message
+2. router quyet dinh co can retrieve memory hay khong
+3. retrieve tung loai memory tu backend rieng
+4. inject memory vao prompt theo cac section tach biet
+5. goi LLM sinh cau tra loi
+6. writer quyet dinh co can ghi them memory hay khong
+
+State chinh cua graph gom:
 
 - `messages`
 - `summary`
@@ -53,57 +83,43 @@ Memory agent dùng LangGraph với state riêng cho các nhóm memory:
 - `semantic_hits`
 - `retrieved_memory_keys`
 
-Prompt của memory agent được inject thành `4` section rõ ràng:
+## Prompt Injection
+
+Prompt cua memory agent duoc tach thanh 4 section ro rang:
 
 - `recent conversation summary`
 - `user profile memory`
 - `episodic memory`
 - `semantic memory`
 
-Đây là điểm quan trọng để bám rubric: memory không chỉ được retrieve, mà còn được đưa vào prompt theo cấu trúc tách biệt.
+Cach tach nay giup de giai thich hon khi benchmark, va bam sat rubric hon viec gom tat ca vao mot khoi "long-term memory" chung.
 
-## 4. Memory router, retrieval và writer
+## Retrieval va Memory Writer
 
-Để giảm false recall, project hiện dùng các nguyên tắc sau:
+De giam false recall, project dang dung cac nguyen tac sau:
 
-- **Memory router**
-  - chỉ retrieve khi câu hỏi thực sự có dấu hiệu cần nhớ lại
-  - ví dụ: “tên tôi là gì”, “trước đó đã chọn gì”, “ở session trước”, “tôi thích gì”
+- `memory router`
+  - chi retrieve khi cau hoi that su co dau hieu can nho lai
+  - vi du: "toi ten gi", "truoc do da chon gi", "o session truoc", "toi thich gi"
 
-- **Retrieval threshold**
-  - memory score thấp sẽ không được đưa vào prompt
+- `retrieval threshold`
+  - memory score thap se bi loai, khong dua vao prompt
 
-- **Top-k nhỏ**
-  - mỗi nhóm memory chỉ lấy `1-2` record quan trọng nhất
+- `top-k nho`
+  - moi loai memory chi lay 1-2 record quan trong nhat
 
-- **Conflict resolution**
-  - với profile facts như `drink_preference`, `allergy`, `language`, record mới sẽ ghi đè record cũ
+- `topic-aware retrieval`
+  - profile query uu tien dung slot
+  - episodic query uu tien dung topic/tag
+  - semantic query co post-filter va rerank
 
-- **Memory writer**
-  - không phải turn nào cũng ghi
-  - chỉ ghi các durable facts/quyết định dài hạn như identity, project, preference, allergy, production decision, constraint
+- `memory writer gate`
+  - khong phai turn nao cung ghi
+  - chi ghi identity, preference, project decision, constraint, allergy, chi dan dai han
 
-## 5. Benchmark
+## Benchmark
 
-Benchmark được thiết kế theo rubric:
-
-- `10` hội thoại nhiều turn
-- tổng cộng `32` turn cho mỗi mode
-- chạy cho cả:
-  - `baseline`
-  - `memory`
-
-Các nhóm test chính:
-
-- profile recall
-- cross-thread recall
-- delayed preference recall
-- conflict update
-- allergy update
-- episodic continuity
-- semantic retrieval
-- irrelevant memory suppression
-- trim / summary support
+Project co benchmark de so sanh `baseline` va `memory` tren tap hoi thoai nhieu turn.
 
 Artifact benchmark:
 
@@ -112,32 +128,44 @@ Artifact benchmark:
 - [reports/results.json](/d:/AI_in_Action/Track3/lab2/reports/results.json:1)
 - [reports/results.csv](/d:/AI_in_Action/Track3/lab2/reports/results.csv:1)
 
-## 6. Kết quả hiện tại
+Bo benchmark hien tai bao gom cac nhom test chinh:
 
-Dựa trên artifact benchmark mới nhất:
+- profile recall
+- cross-thread recall
+- delayed preference recall
+- conflict update
+- episodic continuity
+- semantic retrieval
+- irrelevant memory suppression
+- trim / summary support
+
+## Ket qua hien tai
+
+Theo artifact benchmark gan nhat:
 
 ### Theo turn
 
-- Baseline pass rate: `53.12%`
-- Memory pass rate: `65.62%`
-- Memory hit rate: `25.00%`
-- False recall rate: `25.00%`
+- Baseline pass rate: `57.14%`
+- Memory pass rate: `57.14%`
+- Memory hit rate: `30.77%`
+- False recall rate: `0.00%`
 - Avg total tokens:
-  - Baseline: `1357.78`
-  - Memory: `1369.12`
+  - Baseline: `1393.86`
+  - Memory: `1601.64`
 
 ### Theo scenario
 
-- Baseline scenario pass rate: `20.00%`
-- Memory scenario pass rate: `40.00%`
+- Baseline scenario pass rate: `25.00%`
+- Memory scenario pass rate: `25.00%`
 
-Nhận xét ngắn:
+Doc ket qua nay theo huong sau:
 
-- memory agent đã tạo khác biệt rõ hơn ở các case cần **cross-thread recall**, **conflict update**, và **semantic/summary support**
-- chi phí token tăng nhẹ, đây là trade-off hợp lý
-- điểm yếu lớn nhất hiện tại vẫn là **false recall** và một số scenario vẫn fail khi retrieval chưa đủ chính xác
+- memory agent da retrieve du lieu that su, the hien qua `memory hit rate`
+- chi phi token tang nhe do prompt co them cac memory section
+- false recall trong bo artifact moi nhat da giam ro so voi nhung lan chay truoc
+- tuy nhien do chenh lech pass rate giua hai mode van con nho, retrieval va extraction van can tiep tuc tinh chinh neu muon dat band cao hon
 
-## 7. Cấu trúc thư mục
+## Cau truc thu muc
 
 ```text
 app/
@@ -154,88 +182,120 @@ reports/
   results.csv
   results.json
 BENCHMARK.md
+README.md
 ```
 
-## 8. Cách chạy
+## Cach chay
 
-### Cài dependencies
+### 1. Cai dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Chạy với OpenAI
+### 2. Chay voi OpenAI
 
-`.env`
+Tao file `.env`:
 
 ```env
 OPENAI_API_KEY=your_key_here
 OPENAI_MODEL=gpt-5-nano
 ```
 
-Chạy:
+Chay benchmark:
 
 ```bash
 python -m benchmark.run_benchmark
 ```
 
-### Chạy với LM Studio / local OpenAI-compatible server
+### 3. Chay voi LM Studio / local OpenAI-compatible server
 
-`.env`
+Tao file `.env`:
 
 ```env
 LMSTUDIO_BASE_URL=http://127.0.0.1:1234
 OPENAI_MODEL=qwen2.5-7b-instruct
 ```
 
-Chạy:
+Chay benchmark:
 
 ```bash
 python -m benchmark.run_benchmark
 ```
 
-## 9. Reflection: privacy và limitations
+## Privacy va Limitations
 
-Theo rubric, project có nêu rõ các rủi ro chính:
+Nhung rui ro chinh cua he thong:
 
-- `profile memory` là loại nhạy cảm nhất vì có thể chứa tên, preference, allergy
-- `episodic memory` cũng nhạy cảm vì có thể lộ quyết định cũ hoặc bối cảnh giữa các phiên
-- nếu retrieve sai, agent có thể đưa thông tin không liên quan vào prompt
-- hiện tại chưa có:
-  - TTL
-  - consent tracking
-  - audited deletion
-  - access control cho memory
+- `profile memory` la loai nhay cam nhat vi co the chua ten, preference, allergy
+- `episodic memory` co the lam lo quyet dinh cu hoac boi canh giua cac phien
+- neu retrieve sai, agent co the dua memory khong lien quan vao prompt
+- semantic memory co the keo ve snippet "gan dung chu de" nhung sai nhu cau turn hien tai
 
-Nếu user yêu cầu xóa dữ liệu, về mặt thiết kế cần xóa ở cả:
+Ban hien tai chua co:
 
-- `("profile", user_id)`
-- `("episodes", user_id)`
-- `("semantic", user_id)`
-- checkpoint theo `thread_id`
+- TTL cho memory
+- consent tracking
+- audited deletion
+- access control
+- persistent profile/episodic store phuc tap hon cho production
 
-## 10. Đánh giá theo rubric
+Neu user yeu cau xoa du lieu, ve mat thiet ke can xoa du lieu o:
 
-Project hiện đã có nền tảng để đáp ứng các mục chính trong rubric:
+- profile backend
+- episodic backend
+- semantic backend
+- short-term checkpoint theo thread
 
-- full memory stack với `4` loại memory
-- LangGraph state/router + prompt injection
-- save/update memory + conflict handling cơ bản
-- benchmark 10 multi-turn conversations
-- reflection privacy/limitations
+## Tu danh gia theo rubric
 
-Tuy nhiên vẫn còn điểm cần cải thiện nếu muốn điểm cao hơn:
+### 1. Full memory stack
 
-- giảm false recall
-- tăng độ chính xác retrieval
-- làm semantic retrieval mạnh hơn
-- tinh chỉnh extraction để giảm noise khi parse facts
+Dat yeu cau co 4 loai memory tach biet:
 
-## 11. Kết luận
+- short-term
+- profile
+- episodic
+- semantic
 
-Đây là một bản lab có kiến trúc rõ, có benchmark, có report, và đã chứng minh được rằng **memory agent tốt hơn baseline ở một số nhóm bài toán quan trọng**. Dù chưa phải production-grade, project đã đủ để minh họa:
+### 2. LangGraph state + prompt injection
 
-- cách tách nhiều lớp memory trong LangGraph
-- cách router/retrieve/inject memory vào prompt
-- cách benchmark memory vs no-memory bằng các hội thoại nhiều turn
-- cách phân tích trade-off giữa chất lượng, token cost và false recall
+Dat yeu cau:
+
+- co state rieng cho memory
+- co retrieval flow
+- co summary
+- co 4 section prompt injection ro rang
+
+### 3. Save/update memory
+
+Dat muc kha:
+
+- co overwrite profile fact
+- co episodic append
+- co semantic upsert
+- co memory writer gate
+
+### 4. Benchmark
+
+Dat yeu cau artifact:
+
+- co benchmark report
+- co BENCHMARK.md
+- co JSON/CSV ket qua
+- co so sanh baseline vs memory
+
+### 5. Reflection
+
+Da co privacy va limitation, nhung van chua o muc production-grade.
+
+## Ket luan
+
+Day la mot ban lab co kien truc ro rang va bam sat rubric:
+
+- co 4 memory backend/interface rieng
+- co LangGraph flow de retrieve va inject memory
+- co benchmark so sanh `baseline` va `memory`
+- co report va reflection de nop bai
+
+Diem manh cua project la phan kien truc memory va artifact benchmark. Diem can tiep tuc cai thien la chat luong retrieval, do on dinh cua extraction, va muc chenh lech ket qua giua no-memory va with-memory.

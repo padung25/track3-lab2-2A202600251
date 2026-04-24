@@ -9,7 +9,14 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.store.memory import InMemoryStore
+from langchain_openai import OpenAIEmbeddings
+
+try:
+    import chromadb
+except ImportError:  # pragma: no cover - optional backend
+    chromadb = None
 
 try:
     from langchain.embeddings import init_embeddings
@@ -21,12 +28,202 @@ PROFILE_NAMESPACE = "profile"
 EPISODE_NAMESPACE = "episodes"
 SEMANTIC_NAMESPACE = "semantic"
 DEFAULT_TOP_K = 2
+SEMANTIC_COLLECTION_NAME = "lab2_semantic_memory"
 
 
 @dataclass(frozen=True)
 class MemoryRecord:
     key: str
     value: dict[str, Any]
+
+
+class ShortTermMemoryBackend:
+    """Dedicated backend for thread-scoped short-term memory."""
+
+    def __init__(self) -> None:
+        self._checkpointer = InMemorySaver()
+
+    @property
+    def checkpointer(self) -> InMemorySaver:
+        return self._checkpointer
+
+
+class ProfileMemoryBackend:
+    """Dedicated KV backend for durable user profile facts."""
+
+    def __init__(self) -> None:
+        self._data: dict[str, dict[str, dict[str, Any]]] = {}
+
+    def upsert(self, user_id: str, records: list[MemoryRecord]) -> None:
+        if not records:
+            return
+        user_profile = self._data.setdefault(user_id, {})
+        for record in records:
+            user_profile[record.key] = record.value
+
+    def query(self, user_id: str, query: str, limit: int = DEFAULT_TOP_K) -> list[dict[str, Any]]:
+        ranked: list[dict[str, Any]] = []
+        requested_slots = detect_profile_slots(query)
+        for key, value in self._data.get(user_id, {}).items():
+            if requested_slots and value.get("slot") not in requested_slots:
+                continue
+            score = score_profile_record(query, value)
+            if score > 0:
+                ranked.append({"kind": "profile", "score": float(score), "key": key, "value": value})
+        ranked.sort(key=lambda entry: (entry["score"], entry["value"].get("updated_at", 0.0)), reverse=True)
+        return filter_ranked_memories(ranked, top_k=limit, min_score=4)
+
+
+class EpisodicMemoryBackend:
+    """Dedicated append-only backend for episodic memory."""
+
+    def __init__(self) -> None:
+        self._episodes: dict[str, list[MemoryRecord]] = {}
+
+    def append(self, user_id: str, record: MemoryRecord | None) -> None:
+        if record is None:
+            return
+        self._episodes.setdefault(user_id, []).append(record)
+
+    def query(self, user_id: str, query: str, limit: int = DEFAULT_TOP_K) -> list[dict[str, Any]]:
+        ranked: list[dict[str, Any]] = []
+        topics = detect_episodic_topics(query)
+        for record in self._episodes.get(user_id, []):
+            record_tags = set(record.value.get("tags", []))
+            if topics and not (topics & record_tags or {"production", "database"} & record_tags):
+                continue
+            score = score_episode_record(query, record.value)
+            if score > 0:
+                ranked.append({"kind": "episodic", "score": float(score), "key": record.key, "value": record.value})
+        ranked.sort(key=lambda entry: (entry["score"], entry["value"].get("updated_at", 0.0)), reverse=True)
+        return filter_ranked_memories(ranked, top_k=limit, min_score=5)
+
+
+class SemanticMemoryBackend:
+    """Dedicated semantic memory backend backed by Chroma when available."""
+
+    def __init__(self) -> None:
+        self._cache: dict[str, dict[str, dict[str, Any]]] = {}
+        self._embeddings = self._create_embeddings()
+        self._collection = self._create_collection()
+
+    def _create_embeddings(self) -> OpenAIEmbeddings | None:
+        api_key = os.getenv("OPENAI_API_KEY")
+        base_url = os.getenv("OPENAI_BASE_URL") or os.getenv("LMSTUDIO_BASE_URL")
+        if not api_key:
+            return None
+        kwargs: dict[str, Any] = {
+            "model": os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"),
+            "api_key": api_key,
+        }
+        if base_url:
+            kwargs["base_url"] = base_url.rstrip("/")
+        try:
+            return OpenAIEmbeddings(**kwargs)
+        except Exception:
+            return None
+
+    def _create_collection(self) -> Any | None:
+        if chromadb is None:
+            return None
+        try:
+            persist_dir = os.getenv("CHROMA_PERSIST_DIR", ".chroma")
+            client = chromadb.PersistentClient(path=persist_dir)
+            return client.get_or_create_collection(name=SEMANTIC_COLLECTION_NAME)
+        except Exception:
+            return None
+
+    def upsert(self, user_id: str, records: list[MemoryRecord]) -> None:
+        if not records:
+            return
+
+        user_cache = self._cache.setdefault(user_id, {})
+        for record in records:
+            user_cache[record.key] = record.value
+
+        if self._collection is None:
+            return
+
+        ids = [f"{user_id}:{record.key}" for record in records]
+        documents = [record.value["text"] for record in records]
+        metadatas = []
+        for record in records:
+            metadata = {
+                "user_id": user_id,
+                "memory_key": record.key,
+                "slot": str(record.value.get("slot", "")),
+                "value": str(record.value.get("value", "")),
+                "updated_at": float(record.value.get("updated_at", time.time())),
+            }
+            tags = record.value.get("tags", [])
+            if tags:
+                metadata["tags"] = ",".join(str(tag) for tag in tags)
+            metadatas.append(metadata)
+
+        if self._embeddings is not None:
+            embeddings = self._embeddings.embed_documents(documents)
+            self._collection.upsert(
+                ids=ids,
+                documents=documents,
+                metadatas=metadatas,
+                embeddings=embeddings,
+            )
+        else:
+            self._collection.upsert(ids=ids, documents=documents, metadatas=metadatas)
+
+    def query(self, user_id: str, query: str, limit: int = DEFAULT_TOP_K) -> list[dict[str, Any]]:
+        topics = detect_semantic_topics(query)
+        if self._collection is not None and self._embeddings is not None:
+            try:
+                results = self._collection.query(
+                    query_embeddings=[self._embeddings.embed_query(query)],
+                    n_results=max(limit * 3, 6),
+                    where={"user_id": user_id},
+                )
+                documents = results.get("documents", [[]])[0]
+                metadatas = results.get("metadatas", [[]])[0]
+                distances = results.get("distances", [[]])[0]
+                ranked = []
+                for document, metadata, distance in zip(documents, metadatas, distances):
+                    score = max(0.0, 1.0 - float(distance))
+                    tags = metadata.get("tags", "").split(",") if metadata.get("tags") else []
+                    if topics and not (topics & set(tags)):
+                        continue
+                    if topics and any(topic in document.lower() for topic in topics):
+                        score += 0.15
+                    ranked.append(
+                        {
+                            "kind": "semantic",
+                            "score": score,
+                            "key": metadata.get("memory_key", ""),
+                            "value": {
+                                "slot": metadata.get("slot", ""),
+                                "text": document,
+                                "value": metadata.get("value", ""),
+                                "tags": tags,
+                                "updated_at": metadata.get("updated_at", 0.0),
+                            },
+                        }
+                    )
+                ranked.sort(key=lambda entry: (entry["score"], entry["value"].get("updated_at", 0.0)), reverse=True)
+                return [item for item in ranked if item["score"] >= 0.35][:limit]
+            except Exception:
+                pass
+
+        return self._lexical_query(user_id, query, limit=limit)
+
+    def _lexical_query(self, user_id: str, query: str, limit: int) -> list[dict[str, Any]]:
+        ranked: list[dict[str, Any]] = []
+        topics = detect_semantic_topics(query)
+        for key, value in self._cache.get(user_id, {}).items():
+            record_tags = set(value.get("tags", []))
+            if topics and not (topics & record_tags):
+                continue
+            score = score_semantic_record(query, value)
+            if score > 0:
+                ranked.append({"kind": "semantic", "score": float(score), "key": key, "value": value})
+        ranked.sort(key=lambda entry: (entry["score"], entry["value"].get("updated_at", 0.0)), reverse=True)
+        return [item for item in ranked if item["score"] >= 4][:limit]
 
 
 def create_store(enable_semantic_search: bool = True) -> InMemoryStore:
@@ -74,6 +271,49 @@ def clip_text(text: str, max_chars: int = 160) -> str:
     if len(clean) <= max_chars:
         return clean
     return clean[: max_chars - 3].rstrip() + "..."
+
+
+def extract_query_terms(query: str) -> set[str]:
+    return tokenize(normalize_text(query))
+
+
+def detect_profile_slots(query: str) -> set[str]:
+    lowered = query.lower()
+    slot_map = {
+        "name": ["my name", "name", "tên tôi", "who am i", "call me"],
+        "language": ["language", "ngôn ngữ", "reply", "respond", "vietnamese", "english"],
+        "project": ["project", "dự án", "working on", "building"],
+        "drink_preference": ["drink", "coffee", "tea", "favorite drink", "đồ uống"],
+        "food_preference": ["food", "hungry", "pizza", "favorite food", "ăn gì"],
+        "allergy": ["allergy", "allergic", "dị ứng", "avoid", "milk", "soy"],
+        "role": ["role", "job", "work as", "vai trò"],
+        "timezone": ["timezone", "time zone", "múi giờ"],
+        "framework": ["framework", "langgraph", "postgres", "sqlite"],
+    }
+    return {slot for slot, hints in slot_map.items() if any(hint in lowered for hint in hints)}
+
+
+def detect_semantic_topics(query: str) -> set[str]:
+    lowered = query.lower()
+    topic_map = {
+        "food": ["hungry", "food", "eat", "pizza", "ăn"],
+        "drink": ["drink", "coffee", "tea", "đồ uống"],
+        "report": ["report", "pass rate", "token", "benchmark", "metric"],
+        "production": ["production", "demo", "postgresql", "inmemorystore"],
+        "allergy": ["allergy", "allergic", "avoid", "dị ứng"],
+    }
+    return {topic for topic, hints in topic_map.items() if any(hint in lowered for hint in hints)}
+
+
+def detect_episodic_topics(query: str) -> set[str]:
+    lowered = query.lower()
+    topic_map = {
+        "decision": ["decide", "decided", "chosen", "chose", "đã chọn", "quyết định"],
+        "session": ["earlier", "previous", "last time", "session trước", "phiên trước", "fresh session"],
+        "production": ["production", "demo", "postgresql", "inmemorystore"],
+        "project": ["project", "report", "lab"],
+    }
+    return {topic for topic, hints in topic_map.items() if any(hint in lowered for hint in hints)}
 
 
 def should_retrieve_profile_memory(query: str) -> bool:
@@ -407,11 +647,12 @@ def extract_episodic_memory(user_text: str, assistant_text: str, thread_id: str)
     if not should_store:
         return None
 
+    summary_text = clip_text(user_text, max_chars=140)
     return MemoryRecord(
         key=str(uuid.uuid4()),
         value={
             "slot": "episode",
-            "text": f"In thread {thread_id}: {clip_text(combined, max_chars=220)}",
+            "text": f"In thread {thread_id}: {summary_text}",
             "thread_id": thread_id,
             "tags": sorted(tags),
             "updated_at": time.time(),
@@ -422,7 +663,7 @@ def extract_episodic_memory(user_text: str, assistant_text: str, thread_id: str)
 def score_profile_record(query: str, record: dict[str, Any]) -> int:
     query_lower = query.lower()
     slot = record.get("slot", "")
-    score = len(tokenize(query_lower) & tokenize(record.get("text", "")))
+    score = len(extract_query_terms(query_lower) & tokenize(record.get("text", "")))
 
     slot_hints = {
         "name": ["my name", "who am i", "call me", "name"],
@@ -439,11 +680,14 @@ def score_profile_record(query: str, record: dict[str, Any]) -> int:
         score += 5
     if record.get("value", "").lower() in query_lower:
         score += 2
+    requested_slots = detect_profile_slots(query_lower)
+    if requested_slots and slot in requested_slots:
+        score += 2
     return score
 
 
 def score_episode_record(query: str, record: dict[str, Any]) -> int:
-    score = len(tokenize(query) & tokenize(record.get("text", "")))
+    score = len(extract_query_terms(query) & tokenize(record.get("text", "")))
     for tag in record.get("tags", []):
         if tag.lower() in query.lower():
             score += 3
@@ -451,16 +695,20 @@ def score_episode_record(query: str, record: dict[str, Any]) -> int:
         score += 2
     if "thread " in record.get("text", "").lower() and "fresh session" in query.lower():
         score += 1
+    if detect_episodic_topics(query) & set(record.get("tags", [])):
+        score += 3
     return score
 
 
 def score_semantic_record(query: str, record: dict[str, Any]) -> int:
-    score = len(tokenize(query) & tokenize(record.get("text", "")))
+    score = len(extract_query_terms(query) & tokenize(record.get("text", "")))
     for tag in record.get("tags", []):
         if tag.lower() in query.lower():
             score += 3
     if any(term in query.lower() for term in ["hungry", "recommend", "report", "production", "earlier", "compare", "allergy"]):
         score += 1
+    if detect_semantic_topics(query) & set(record.get("tags", [])):
+        score += 3
     return score
 
 
