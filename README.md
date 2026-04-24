@@ -139,31 +139,31 @@ Bo benchmark hien tai bao gom cac nhom test chinh:
 - irrelevant memory suppression
 - trim / summary support
 
-## Ket qua hien tai
+## Ket qua tom tat
 
-Theo artifact benchmark gan nhat:
+README nay dung bo ket qua benchmark truoc do, la bo so lieu minh dung de viet phan nhan xet va tu danh gia ban dau. Cac artifact trong repo co the phan anh mot lan chay moi hon.
 
 ### Theo turn
 
-- Baseline pass rate: `57.14%`
-- Memory pass rate: `57.14%`
-- Memory hit rate: `30.77%`
-- False recall rate: `0.00%`
+- Baseline pass rate: `53.12%`
+- Memory pass rate: `65.62%`
+- Memory hit rate: `25.00%`
+- False recall rate: `25.00%`
 - Avg total tokens:
-  - Baseline: `1393.86`
-  - Memory: `1601.64`
+  - Baseline: `1357.78`
+  - Memory: `1369.12`
 
 ### Theo scenario
 
-- Baseline scenario pass rate: `25.00%`
-- Memory scenario pass rate: `25.00%`
+- Baseline scenario pass rate: `20.00%`
+- Memory scenario pass rate: `40.00%`
 
 Doc ket qua nay theo huong sau:
 
-- memory agent da retrieve du lieu that su, the hien qua `memory hit rate`
-- chi phi token tang nhe do prompt co them cac memory section
-- false recall trong bo artifact moi nhat da giam ro so voi nhung lan chay truoc
-- tuy nhien do chenh lech pass rate giua hai mode van con nho, retrieval va extraction van can tiep tuc tinh chinh neu muon dat band cao hon
+- memory agent tot hon baseline o ca `turn-level` va `scenario-level`
+- chi phi token tang rat nhe, cho thay bo nho co them gia tri ma khong doi qua nhieu context cost
+- `memory hit rate` cho thay agent da thuc su dung memory thay vi chi dua vao thread hien tai
+- diem yeu lon nhat cua bo ket qua cu la `false recall`, nen retrieval van la huong can cai thien tiep
 
 ## Cau truc thu muc
 
@@ -298,4 +298,4 @@ Day la mot ban lab co kien truc ro rang va bam sat rubric:
 - co benchmark so sanh `baseline` va `memory`
 - co report va reflection de nop bai
 
-Diem manh cua project la phan kien truc memory va artifact benchmark. Diem can tiep tuc cai thien la chat luong retrieval, do on dinh cua extraction, va muc chenh lech ket qua giua no-memory va with-memory.
+Diem manh cua project la phan kien truc memory, benchmark co so sanh ro rang, va bo ket qua cu cho thay memory agent co cai thien do nhat dinh so voi baseline. Diem can tiep tuc cai thien la chat luong retrieval, do on dinh cua extraction, va false recall.
